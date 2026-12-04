@@ -108,11 +108,17 @@
   }
 
   function scrollToBottom() {
-    if (messagesEl) {
-      requestAnimationFrame(function () {
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      });
-    }
+    if (!messagesEl || !messages.length) return;
+    requestAnimationFrame(function () {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      var chatTab = document.getElementById('tab-chat');
+      if (chatTab && !chatTab.classList.contains('hidden')) {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+    });
   }
 
   /* ------------------------------------------------------------
@@ -229,7 +235,9 @@
     var style = document.createElement('style');
     style.id = 'mc-chat-style';
     style.textContent = [
-      '.mc-wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 96px; }',
+      '.mc-wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 110px; }',
+      '.mc-input-bar { position:fixed; bottom:0; left:0; right:0; background:rgba(246,248,246,0.96); backdrop-filter:blur(6px); border-top:1px solid ' + COLOR.border + '; padding:12px 16px; z-index:20; }',
+      '@media (max-width: 767px){ .mc-wrap { padding-bottom: 160px; } .mc-input-bar { bottom: 58px; padding: 10px 12px; } }',
       '.mc-card { background:#FFFFFF; border:1px solid ' + COLOR.border + '; border-radius:1rem; box-shadow:0 1px 2px rgba(0,0,0,0.04); }',
       '.mc-bubble { max-width: 82%; padding: 14px 16px; border-radius: 1rem; line-height: 1.7; font-size: 15px; word-break: break-word; }',
       '.mc-user-bubble { margin-left: auto; background:' + COLOR.primary + '; color:#fff; border-bottom-right-radius: 4px; }',
@@ -331,7 +339,7 @@
             '<div class="mc-tool-title">🧘 ' + escapeHtml(tool.title || '推荐自助小练习') + '</div>' +
             '<div class="mc-tool-desc">' + escapeHtml(tool.desc || '') + '</div>' +
           '</div>' +
-          '<button type="button" class="mc-tool-btn" data-goto="tools">去练习 →</button>' +
+          '<button type="button" class="mc-tool-btn" data-goto="tools" data-tool-type="' + escapeHtml(tool.type) + '">去练习 →</button>' +
         '</div>';
     }
 
@@ -365,6 +373,7 @@
     }).join('');
     el.innerHTML = rows;
     messagesEl.appendChild(el);
+    scrollToBottom();
 
     // 循环切换三个阶段的文案
     var step = 0;
@@ -450,6 +459,7 @@
       messages.push({ role: 'assistant', isCrisisLocal: true });
       storeSaveChatHistory(messages);
       inputEl.value = '';
+      inputEl.style.height = 'auto';
       renderAll();
       storeOpenCrisisModal(text); // 弹出全站统一危机援助弹窗
       return;
@@ -459,17 +469,17 @@
     messages.push({ role: 'user', content: text });
     storeSaveChatHistory(messages);
     inputEl.value = '';
+    inputEl.style.height = 'auto';
     renderAll();
     setSending(true);
     renderLoading();
 
-    // 3. 构造发送给后端的 messages（仅 role + content）
+    // 3. 构造发送给后端的 messages（仅 role + content，避免重复最后一条用户消息）
     var payloadMessages = messages
       .filter(function (m) { return m.role === 'user' || (m.role === 'assistant' && (m.reply || m.content)); })
       .map(function (m) {
         return { role: m.role, content: m.role === 'user' ? m.content : (m.reply || m.content) };
       });
-    payloadMessages.push({ role: 'user', content: text });
 
     callApi(payloadMessages, text);
   }
@@ -541,6 +551,17 @@
       }
       var toolBtn = e.target.closest('[data-goto="tools"]');
       if (toolBtn) {
+        var toolType = toolBtn.getAttribute('data-tool-type');
+        if (window.ToolsModule) {
+          if (toolType === 'cbt' && typeof window.ToolsModule.focusCbt === 'function') {
+            window.ToolsModule.focusCbt();
+            return;
+          }
+          if (toolType === 'breathing' && typeof window.ToolsModule.focusBreathing === 'function') {
+            window.ToolsModule.focusBreathing();
+            return;
+          }
+        }
         storeSwitchTab('tools');
       }
     });
@@ -580,7 +601,7 @@
     container.innerHTML =
       '<div class="mc-wrap">' +
         '<div id="mc-messages" style="display:flex; flex-direction:column; gap:12px; padding-bottom:8px;"></div>' +
-        '<div style="position:fixed; bottom:0; left:0; right:0; background:rgba(246,248,246,0.96); backdrop-filter:blur(6px); border-top:1px solid ' + COLOR.border + '; padding:12px 16px; z-index:20;">' +
+        '<div class="mc-input-bar">' +
           '<div class="mc-wrap" style="padding:0; display:flex; gap:10px; align-items:flex-end;">' +
             '<textarea id="mc-input" class="mc-input" rows="1" placeholder="把此刻的感受说出来吧…（Enter 发送，Shift+Enter 换行）"></textarea>' +
             '<button type="button" id="mc-send" class="mc-send-btn">发送</button>' +
@@ -596,10 +617,28 @@
     sendBtn = document.getElementById('mc-send');
 
     var clearBtn = document.getElementById('mc-clear');
+    var clearConfirmTimer = null;
     clearBtn.addEventListener('click', function () {
+      if (!messages.length) return;
+      if (clearBtn.getAttribute('data-confirm') !== '1') {
+        clearBtn.setAttribute('data-confirm', '1');
+        clearBtn.textContent = '再次点击确认清空';
+        clearBtn.style.color = COLOR.crisis;
+        clearConfirmTimer = setTimeout(function () {
+          clearBtn.removeAttribute('data-confirm');
+          clearBtn.textContent = '清空当前对话';
+          clearBtn.style.color = '';
+        }, 3000);
+        return;
+      }
+      if (clearConfirmTimer) { clearTimeout(clearConfirmTimer); clearConfirmTimer = null; }
+      clearBtn.removeAttribute('data-confirm');
+      clearBtn.textContent = '清空当前对话';
+      clearBtn.style.color = '';
       messages = [];
       storeSaveChatHistory(messages);
       renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     // 恢复历史对话；若只有初始欢迎语（尚无任何用户消息），则展示本模块自己的欢迎区

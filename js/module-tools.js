@@ -181,7 +181,7 @@
     ];
 
     const el = h(
-      '<article class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col">' +
+      '<article data-tool-card="breathing" class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col transition-shadow duration-300">' +
       cardHeader('🌿', '4-7-8 呼吸引导训练', '吸 4 秒 · 屏 7 秒 · 呼 8 秒，一轮约 19 秒；睡前 4 轮帮助身体降噪', '放松练习') +
 
       '<div class="relative mt-3 flex flex-1 items-center justify-center overflow-hidden" style="min-height:300px">' +
@@ -379,7 +379,7 @@
 
   function buildCbtCard() {
     const el = h(
-      '<article class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col">' +
+      '<article data-tool-card="cbt" class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col transition-shadow duration-300">' +
       cardHeader('🪞', 'CBT 思维转念练习', '把"我很差劲"拆开看：发生了什么 → 落入哪个思维陷阱 → 换个温柔客观的说法', '认知重构') +
 
       '<div data-steps class="mt-4 space-y-4">' +
@@ -1206,6 +1206,23 @@
     }
   }
 
+  function highlightToolCard(type) {
+    setTimeout(function () {
+      if (!sectionEl) return;
+      const card = sectionEl.querySelector('[data-tool-card="' + type + '"]');
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const prevShadow = card.style.boxShadow;
+      const prevBorder = card.style.borderColor;
+      card.style.borderColor = BRAND.green;
+      card.style.boxShadow = '0 0 0 4px rgba(74,124,111,0.18)';
+      setTimeout(function () {
+        card.style.borderColor = prevBorder;
+        card.style.boxShadow = prevShadow;
+      }, 1800);
+    }, 80);
+  }
+
   // 对外暴露一个轻量入口，方便 module-chat.js 推荐工具时精确跳到对应练习
   window.ToolsModule = {
     show: function (viewKey) {
@@ -1216,8 +1233,14 @@
         switchView(viewKey || 'relax');
       }
     },
-    focusBreathing: function () { this.show('relax'); },
-    focusCbt: function () { this.show('relax'); },
+    focusBreathing: function () {
+      this.show('relax');
+      highlightToolCard('breathing');
+    },
+    focusCbt: function () {
+      this.show('relax');
+      highlightToolCard('cbt');
+    },
     refresh: function () { if (mounted) switchView(currentKey); }
   };
 

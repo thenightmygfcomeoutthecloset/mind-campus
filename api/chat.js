@@ -129,7 +129,7 @@ export default async function handler(req, res) {
     }
 
     const lastMessage = messages[messages.length - 1];
-    const userText = lastMessage ? lastMessage.content : '';
+    const userText = lastMessage && typeof lastMessage.content === 'string' ? lastMessage.content : '';
 
     // 1. 服务端危机关键词拦截
     if (checkCrisis(userText)) {
@@ -143,24 +143,42 @@ export default async function handler(req, res) {
       return res.status(200).json(getFallbackResponse(userText));
     }
 
-    // 3. 调用 DeepSeek 官方 API
-    const response = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          ...messages
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-        max_tokens: 800
-      })
-    });
+    // 仅保留最近 10 条合法对话上下文，控制延迟与 token 消耗
+    const recentMessages = messages
+      .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+      .slice(-10)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 1500) }));
+
+    if (recentMessages.length === 0) {
+      return res.status(400).json({ error: 'valid message content is required' });
+    }
+
+    // 3. 调用 DeepSeek 官方 API（设置 8.5 秒超时，避免触发 Vercel 10 秒 504 超时）
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8500);
+    let response;
+    try {
+      response = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            ...recentMessages
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.7,
+          max_tokens: 800
+        })
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
       const errText = await response.text();

@@ -187,26 +187,38 @@ async function handleChatApi(req, res) {
         return;
       }
 
-      // 3. 调用 DeepSeek
+      // 3. 调用 DeepSeek（限制最近 10 条上下文并设置 12 秒超时保护）
       if (typeof fetch === 'function') {
-        // Node 18+ 原生 fetch
-        const dsRes = await fetch('https://api.deepseek.com/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'deepseek-chat',
-            messages: [
-              { role: 'system', content: SYSTEM_PROMPT },
-              ...messages
-            ],
-            response_format: { type: 'json_object' },
-            temperature: 0.7,
-            max_tokens: 800
-          })
-        });
+        const recentMessages = messages
+          .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+          .slice(-10)
+          .map(m => ({ role: m.role, content: m.content.slice(0, 1500) }));
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        let dsRes;
+        try {
+          dsRes = await fetch('https://api.deepseek.com/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: 'deepseek-chat',
+              messages: [
+                { role: 'system', content: SYSTEM_PROMPT },
+                ...recentMessages
+              ],
+              response_format: { type: 'json_object' },
+              temperature: 0.7,
+              max_tokens: 800
+            })
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         if (!dsRes.ok) {
           const errText = await dsRes.text();
