@@ -470,3 +470,61 @@ button:disabled { cursor: not-allowed; }
   }
   .mc-hero::after { display: none; }
 }
+
+/* Shared glass highlights keep the Material state layer and button hit areas intact. */
+.glass-nav-indicator { display: none; }
+.site-nav.has-glass-indicator { isolation: isolate; }
+#pc-nav.has-glass-indicator { position: relative; }
+.site-nav.has-glass-indicator .glass-nav-indicator {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  display: block;
+  border: 1px solid rgb(255 255 255 / .9);
+  border-radius: var(--md-sys-shape-corner-full);
+  background:
+    radial-gradient(ellipse at var(--glass-light-x, 26%) var(--glass-light-y, 15%), rgb(255 255 255 / .84), transparent 67%),
+    linear-gradient(155deg, rgb(222 230 255 / .83), rgb(184 192 247 / .65));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .97), inset 0 -3px 7px rgb(108 116 209 / .19), 0 3px 9px rgb(65 76 155 / .16);
+  backdrop-filter: blur(7px) saturate(135%);
+  transform-origin: top left;
+  pointer-events: none;
+}
+.site-nav.has-glass-indicator button { position: relative; z-index: 1; }
+.site-nav.has-glass-indicator button[aria-current="page"],
+#mobile-nav.has-glass-indicator [aria-current="page"] .nav-icon { background-color: transparent; }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .mc-hero::after {
+    background:
+      radial-gradient(ellipse at var(--glass-light-x, 34%) var(--glass-light-y, 14%), rgb(255 255 255 / .78), transparent 56%),
+      linear-gradient(152deg, rgb(220 238 255 / .11), rgb(170 200 255 / .36));
+    backdrop-filter: blur(4px) saturate(170%) brightness(1.10);
+    translate: var(--glass-lens-x, 0px) var(--glass-lens-y, 0px);
+    transition: translate 390ms cubic-bezier(.19,.75,.24,1.16);
+  }
+  .mc-hero[data-glass-lit] .mc-hero-copy {
+    background:
+      radial-gradient(ellipse at var(--glass-light-x) var(--glass-light-y), rgb(255 255 255 / .70), transparent 63%),
+      linear-gradient(145deg, rgb(250 252 255 / .95), rgb(226 235 255 / .84));
+  }
+  :is(.mc-chat-card, .mc-side-card, .section-intro)[data-glass-lit] {
+    background: radial-gradient(ellipse at var(--glass-light-x) var(--glass-light-y), rgb(255 255 255 / .82), transparent 65%), var(--glass-fill);
+  }
+}
+
+@keyframes glass-lens-settle {
+  from { transform: translate3d(-22px, 14px, 0) scale(.84, 1.13); opacity: .66; }
+  55% { transform: translate3d(5px, -12px, 0) scale(1.06, .94); opacity: 1; }
+  to { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  .mc-hero::after { animation: glass-lens-settle 1500ms cubic-bezier(.21,.76,.22,1) both; }
+  :is(.site-nav button, #tools-nav button, .help-button, .mc-scene-btn, .mc-side-action, .mc-send-btn, .mc-tool-btn, .tools-primary, #tab-diary .mc-btn):active:not(:disabled) { scale: .965; }
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .mc-hero::after { animation: none; transition: none; translate: none; }
+}

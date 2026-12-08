@@ -15,6 +15,7 @@
   <script src="js/module-chat.js" defer></script>
   <script src="js/module-diary.js" defer></script>
   <script src="js/module-tools.js" defer></script>
+  <script src="js/glass-motion.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,6 +27,7 @@
         <span>心栖校园<small>MindCampus</small></span>
       </button>
       <nav class="site-nav" id="pc-nav" aria-label="主导航">
+        <span class="glass-nav-indicator" aria-hidden="true"></span>
         <button type="button" data-tab="chat" aria-controls="tab-chat" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg></span><span>AI 陪伴</span></button>
         <button type="button" data-tab="diary" aria-controls="tab-diary"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span><span>情绪日记</span></button>
         <button type="button" data-tab="tools" aria-controls="tab-tools"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span><span>自助工具</span></button>
@@ -46,6 +48,7 @@
   </main>
 
       <nav class="site-nav" id="mobile-nav" aria-label="手机主导航">
+        <span class="glass-nav-indicator" aria-hidden="true"></span>
         <button type="button" data-tab="chat" aria-controls="tab-chat" aria-current="page"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg></span><span>AI 陪伴</span></button>
         <button type="button" data-tab="diary" aria-controls="tab-diary"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span><span>情绪日记</span></button>
         <button type="button" data-tab="tools" aria-controls="tab-tools"><span class="nav-icon" aria-hidden="true"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span><span>自助工具</span></button>

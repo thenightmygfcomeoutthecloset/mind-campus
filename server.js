@@ -44,7 +44,7 @@ const STATIC_FILES = new Map([
   ['/index.html', 'text/html; charset=utf-8'],
   ['/assets/site.css', 'text/css; charset=utf-8'],
   ['/assets/campus-lakeside.webp', 'image/webp'],
-  ...['store', 'module-chat', 'module-diary', 'module-tools'].map(name =>
+  ...['store', 'module-chat', 'module-diary', 'module-tools', 'glass-motion'].map(name =>
     ['/js/' + name + '.js', 'application/javascript; charset=utf-8'])
 ]);
 
