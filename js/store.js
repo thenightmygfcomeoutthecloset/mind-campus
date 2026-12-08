@@ -108,8 +108,26 @@
   const CRISIS_KEYWORDS = [
     '自杀', '自残', '割腕', '跳楼', '服毒', '不想活了', '结束生命',
     '活着没意思', '离开这个世界', '吃安眠药', '上吊', '想死', '绝望厌世',
-    '去死', '轻生', '杀了我', '想要死掉', '准备跳下去'
+    '去死', '轻生', '杀了我', '想要死掉', '准备跳下去', '伤害自己', '活不下去'
   ];
+
+  const TABS = ['chat', 'diary', 'tools'];
+  let activeTab = 'chat';
+  let statusTimer;
+
+  function showStatus(message) {
+    let status = document.getElementById('site-status');
+    if (!status) {
+      status = document.createElement('div');
+      status.id = 'site-status';
+      status.className = 'site-status';
+      status.setAttribute('role', 'status');
+      document.body.appendChild(status);
+    }
+    status.textContent = message;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { status.textContent = ''; }, 3400);
+  }
 
   // 全局 Store 定义
   const AppStore = {
@@ -122,12 +140,13 @@
         if (!raw) {
           const defaultData = generate7DaysDemoDiary();
           localStorage.setItem(STORAGE_KEY_DIARY, JSON.stringify(defaultData));
-          return defaultData;
+          return defaultData.reverse();
         }
         const parsed = JSON.parse(raw);
         // 按日期降序排列（最新的一天在最前）
         return Array.isArray(parsed)
-          ? parsed.sort((a, b) => new Date(b.date) - new Date(a.date))
+          ? parsed.filter(entry => entry && typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.date))
+            .sort((a, b) => b.date.localeCompare(a.date))
           : [];
       } catch (err) {
         console.error('[AppStore] 读取日记数据失败，重置为预置数据:', err);
@@ -186,8 +205,11 @@
       try {
         localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(messages || []));
         window.dispatchEvent(new CustomEvent('chatUpdated', { detail: { messages } }));
+        return true;
       } catch (err) {
         console.error('[AppStore] 保存聊天记录失败:', err);
+        showStatus('浏览器存储不可用，对话仅在当前页面保留。');
+        return false;
       }
     },
 
@@ -205,42 +227,20 @@
      * 3. 标签页切换逻辑
      */
     switchTab: function (tabId) {
-      const validTabs = ['chat', 'diary', 'tools'];
-      if (!validTabs.includes(tabId)) return;
+      if (!TABS.includes(tabId)) return;
+      const changed = activeTab !== tabId;
+      activeTab = tabId;
 
-      // 切换视图容器显隐
-      validTabs.forEach(id => {
-        const el = document.getElementById('tab-' + id);
-        if (el) {
-          if (id === tabId) {
-            el.classList.remove('hidden');
-          } else {
-            el.classList.add('hidden');
-          }
-        }
+      TABS.forEach(id => {
+        document.getElementById('tab-' + id)?.classList.toggle('hidden', id !== tabId);
       });
 
-      // 更新 PC 导航按钮高亮状态
-      document.querySelectorAll('#pc-nav .nav-btn').forEach(btn => {
-        const target = btn.getAttribute('data-tab');
-        if (target === tabId) {
-          btn.className = 'nav-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5 bg-white text-[#4A7C6F] shadow-xs';
-        } else {
-          btn.className = 'nav-btn px-4 py-2 rounded-lg text-sm font-medium text-stone-600 hover:text-stone-900 transition-all duration-150 flex items-center gap-1.5';
-        }
+      document.querySelectorAll('.site-nav [data-tab]').forEach(button => {
+        if (button.dataset.tab === tabId) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
       });
 
-      // 更新移动端导航按钮高亮状态
-      document.querySelectorAll('#mobile-nav .mobile-nav-btn').forEach(btn => {
-        const target = btn.getAttribute('data-tab');
-        if (target === tabId) {
-          btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 text-[#4A7C6F]';
-        } else {
-          btn.className = 'mobile-nav-btn flex flex-col items-center gap-1 text-stone-400';
-        }
-      });
-
-      // 派发全局 tabChanged 事件，供各自模块懒加载或重绘图表（如 Chart.js resize）
+      if (changed) window.scrollTo(0, 0);
       window.dispatchEvent(new CustomEvent('tabChanged', { detail: { tabId } }));
     },
 
@@ -256,36 +256,32 @@
     openCrisisModal: function (reason) {
       const modal = document.getElementById('crisis-modal');
       const reasonEl = document.getElementById('crisis-modal-reason');
-      if (reasonEl && reason) {
-        reasonEl.textContent = typeof reason === 'string' ? reason : '检测到强烈的痛苦感受或危机信号';
-      }
-      if (modal) {
-        modal.classList.remove('hidden');
-      }
+      if (!modal || !reasonEl) return;
+      reasonEl.textContent = reason === 'manual'
+        ? '如果你觉得自己不安全，请联系身边可信任的人，并向专业人员求助。'
+        : '如果你现在很难受，可以先联系身边可信任的人，或使用下面的人工求助方式。';
+      if (!modal.open) modal.showModal();
     },
 
     closeCrisisModal: function () {
-      const modal = document.getElementById('crisis-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-      }
+      document.getElementById('crisis-modal')?.close();
     },
 
     /**
-     * 5. 重置 7 天演示数据（方便课堂演示、期末答辩）
+     * 5. 更新演示日记，保留同日期的个人记录
      */
     resetDemoData: function () {
-      const freshData = generate7DaysDemoDiary();
-      localStorage.setItem(STORAGE_KEY_DIARY, JSON.stringify(freshData));
-      this.clearChatHistory();
-      window.dispatchEvent(new CustomEvent('diaryUpdated', { detail: { list: freshData } }));
-      
-      // 轻量浮动提示
-      const toast = document.createElement('div');
-      toast.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#4A7C6F] text-white text-xs px-4 py-2 rounded-full shadow-lg transition-all animate-bounce';
-      toast.textContent = '✨ 7 天真实大学生演示数据已重置完成！';
-      document.body.appendChild(toast);
-      setTimeout(() => toast.remove(), 2500);
+      try {
+        const personalEntries = this.getDiaryEntries().filter(entry => !/^diary-demo-\d+$/.test(entry.id));
+        const occupiedDates = new Set(personalEntries.map(entry => entry.date));
+        const examples = generate7DaysDemoDiary().filter(entry => !occupiedDates.has(entry.date));
+        const list = [...personalEntries, ...examples];
+        localStorage.setItem(STORAGE_KEY_DIARY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('diaryUpdated', { detail: { list } }));
+        showStatus('已更新日记示例，个人记录已保留。');
+      } catch {
+        showStatus('浏览器存储不可用，日记示例更新失败。');
+      }
     }
   };
 
@@ -294,8 +290,28 @@
 
   // 页面加载完成时初始化日记数据
   document.addEventListener('DOMContentLoaded', function () {
-    // 触发一次读取以确保 localStorage 中有预置数据
     AppStore.getDiaryEntries();
+
+    document.addEventListener('click', event => {
+      const navigation = event.target.closest('button[data-tab]');
+      if (!navigation) return;
+      const tabId = navigation.dataset.tab;
+      const changed = tabId !== activeTab;
+      AppStore.switchTab(tabId);
+      if (changed) {
+        const heading = document.querySelector('#tab-' + tabId + ' h1:not([hidden] h1)');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
+    });
+
+    document.getElementById('reset-demo')?.addEventListener('click', () => AppStore.resetDemoData());
+    const modal = document.getElementById('crisis-modal');
+    modal?.addEventListener('click', event => {
+      if (event.target === modal) AppStore.closeCrisisModal();
+    });
   });
 
 })();

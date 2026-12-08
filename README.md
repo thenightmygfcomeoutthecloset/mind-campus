@@ -20,7 +20,7 @@
 
 ## 二、极简 3 步本地运行（无需复杂打包）
 
-本项目前端全部采用 CDN 引入（Tailwind CSS、Chart.js、html2canvas），后端使用 Node.js 原生模块，**无需执行任何 `npm install` 安装！**
+前端包含本地样式与图片，Tailwind CSS、Chart.js 和 html2canvas 通过 CDN 加载。本地服务需 Node.js 18.18 或更新版本，无需执行 `npm install`。
 
 ### 1. 克隆代码
 ```bash
@@ -29,7 +29,7 @@ cd mind-campus
 ```
 
 ### 2. 配置环境变量
-复制环境模板并填入你的 DeepSeek API Key（若未配置 Key，平台内置了温柔的智能兜底应答）：
+复制环境模板并填入你的 DeepSeek API Key（若未配置 Key，界面会显示已标记的演示应答）：
 ```bash
 cp .env.example .env
 # Windows PowerShell:
@@ -72,6 +72,5 @@ git push origin main
 
 若遇到紧急心理危机或自伤冲动，请立即拨打以下专业援助通道：
 * **共青团 12355 青少年权益与心理咨询服务台**：直拨 `12355`
-* **全国 24 小时免费心理危机干预热线**：`400-161-9995` / `010-82951332`
-* **北京心理危机研究与干预中心热线**：`010-82951332`
-* **校园紧急渠道**：请联系所在高校校医院急诊或心理健康教育中心 24 小时值班老师。
+* [全国统一心理援助热线](https://www.gov.cn/zhengce/zhengceku/202412/content_6994470.htm) `12356`
+* **校园紧急渠道**：请联系所在学校的校医院、心理健康教育中心或辅导员。

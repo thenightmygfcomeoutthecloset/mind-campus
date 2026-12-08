@@ -19,15 +19,15 @@
 
   /* ------------------------------------------------------------------ 设计令牌 */
   const BRAND = {
-    green: '#4A7C6F',
-    greenDeep: '#3B655A',
-    greenSoft: '#E8F1EC',
-    greenLine: '#CFE0D8',
-    cream: '#F3ECE1',
-    creamText: '#8A7A62',
-    coral: '#D9534F',
-    ink: '#2F3A36',
-    sub: '#7C8783'
+    primary: 'var(--md-sys-color-primary)',
+    onPrimaryContainer: 'var(--md-sys-color-on-primary-container)',
+    primaryContainer: 'var(--md-sys-color-primary-container)',
+    outline: 'var(--md-sys-color-outline-variant)',
+    tertiaryContainer: 'var(--md-sys-color-tertiary-container)',
+    onTertiaryContainer: 'var(--md-sys-color-on-tertiary-container)',
+    error: 'var(--md-sys-color-on-error-container)',
+    ink: 'var(--md-sys-color-on-surface)',
+    sub: 'var(--md-sys-color-on-surface-variant)'
   };
 
   const CBT_STORAGE_KEY = 'mind_campus_v1_tools_cbt';
@@ -50,7 +50,7 @@
     let node = document.getElementById('tools-toast');
     if (!node) {
       node = h(
-        '<div id="tools-toast" class="fixed left-1/2 bottom-24 z-[60] -translate-x-1/2 translate-y-2 ' +
+        '<div id="tools-toast" role="status" class="fixed left-1/2 bottom-24 z-[60] -translate-x-1/2 translate-y-2 ' +
           'rounded-full px-4 py-2 text-sm shadow-lg opacity-0 pointer-events-none transition-all duration-300" ' +
           'style="max-width:86vw;text-align:center;"></div>'
       );
@@ -58,8 +58,8 @@
     }
     const danger = type === 'danger';
     node.textContent = msg;
-    node.style.background = danger ? '#FDECEA' : 'rgba(47,58,54,.92)';
-    node.style.color = danger ? BRAND.coral : '#FFFFFF';
+    node.style.background = danger ? 'var(--md-sys-color-error-container)' : 'var(--md-sys-color-inverse-surface)';
+    node.style.color = danger ? BRAND.error : 'var(--md-sys-color-inverse-on-surface)';
     node.style.border = danger ? '1px solid rgba(217,83,79,.35)' : '1px solid transparent';
     node.style.opacity = '1';
     node.style.transform = 'translate(-50%, 0)';
@@ -99,9 +99,6 @@
 
   /* --------------------------------------------------------- AppStore 兜底桥接层 */
   const Bridge = {
-    exists: function () {
-      return !!(window.AppStore && typeof window.AppStore === 'object');
-    },
     crisisCheck: function (text) {
       try {
         if (window.AppStore && typeof window.AppStore.checkLocalCrisis === 'function') {
@@ -112,10 +109,10 @@
       }
       return false;
     },
-    openCrisis: function (text) {
+    openCrisis: function () {
       try {
         if (window.AppStore && typeof window.AppStore.openCrisisModal === 'function') {
-          window.AppStore.openCrisisModal(text);
+          window.AppStore.openCrisisModal('detected');
           return true;
         }
       } catch (e) {
@@ -150,23 +147,10 @@
       '</div>' +
       (badgeText
         ? '<span class="shrink-0 rounded-full px-2 py-1 text-[11px]" style="background:' +
-          BRAND.cream + ';color:' + BRAND.creamText + '">' + esc(badgeText) + '</span>'
+          BRAND.tertiaryContainer + ';color:' + BRAND.onTertiaryContainer + '">' + esc(badgeText) + '</span>'
         : '') +
       '</header>'
     );
-  }
-
-  function primaryBtnClass() {
-    return 'rounded-full px-4 py-2 text-sm font-medium text-white transition-colors duration-200 ' +
-      'disabled:opacity-40 disabled:cursor-not-allowed';
-  }
-
-  function ghostBtnClass() {
-    return 'rounded-full border px-4 py-2 text-sm transition-colors duration-200';
-  }
-
-  function brandBtnStyle() {
-    return 'background:' + BRAND.green + ';';
   }
 
   /* =========================================================================
@@ -182,17 +166,17 @@
 
     const el = h(
       '<article data-tool-card="breathing" class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col transition-shadow duration-300">' +
-      cardHeader('🌿', '4-7-8 呼吸引导训练', '吸 4 秒 · 屏 7 秒 · 呼 8 秒，一轮约 19 秒；睡前 4 轮帮助身体降噪', '放松练习') +
+      cardHeader('🌿', '4-7-8 呼吸引导训练', '吸 4 秒 · 屏 7 秒 · 呼 8 秒，一轮约 19 秒；按舒适的节奏练习', '放松练习') +
 
       '<div class="relative mt-3 flex flex-1 items-center justify-center overflow-hidden" style="min-height:300px">' +
       // 外层柔光晕
-      '<div data-halo class="absolute rounded-full" style="width:236px;height:236px;' +
-      'background:radial-gradient(circle,rgba(74,124,111,.30) 0%,rgba(74,124,111,0) 70%);' +
+      '<div data-halo class="absolute rounded-full" style="width:min(236px,100%);aspect-ratio:1;' +
+      'background:radial-gradient(circle,rgba(93,127,223,.33) 0%,rgba(74,124,111,0) 70%);' +
       'opacity:.35;transform:scale(.62);will-change:transform,opacity;"></div>' +
       // 主体呼吸圆环
-      '<div data-ring class="absolute rounded-full" style="width:236px;height:236px;' +
-      'background:radial-gradient(circle at 50% 30%, #F4F9F6 0%, #D6E7DE 46%, #7BA396 78%, #4A7C6F 100%);' +
-      'box-shadow:0 18px 46px rgba(74,124,111,.20), inset 0 0 0 1px rgba(255,255,255,.35);' +
+      '<div data-ring class="absolute rounded-full" style="width:min(236px,100%);aspect-ratio:1;' +
+      'background:radial-gradient(circle at 32% 20%, #fff 0%, #dbeaff 24%, #b7c9fb 58%, #91a9ec 85%, #d6e1ff 100%);' +
+      'box-shadow:0 18px 46px rgba(53,75,156,.22), inset 0 2px 13px rgba(255,255,255,.86), inset -5px -8px 20px rgba(59,83,163,.26);' +
       'transform:scale(.62);will-change:transform;"></div>' +
       // 中央文案
       '<div class="relative z-10 select-none text-center px-3">' +
@@ -205,11 +189,10 @@
 
       '<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">' +
       '<p data-cycles class="text-xs" style="color:' + BRAND.sub + '">已完成 <span class="font-semibold" style="color:' +
-      BRAND.green + '">0</span> 轮</p>' +
+      BRAND.primary + '">0</span> 轮</p>' +
       '<div class="flex gap-2">' +
-      '<button data-toggle class="' + primaryBtnClass() + '" style="' + brandBtnStyle() + '">开始练习</button>' +
-      '<button data-reset class="' + ghostBtnClass() + ' border-stone-200 hover:border-stone-300" style="color:' +
-      BRAND.sub + '">重置</button>' +
+      '<button data-toggle class="tools-primary">开始练习</button>' +
+      '<button data-reset class="tools-outlined">重置</button>' +
       '</div></div>' +
       '</article>'
     );
@@ -230,6 +213,7 @@
     let lastTs = 0;
     let cycles = 0;
     let hasStarted = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     function easeOut(t) { return 1 - Math.pow(1 - t, 2.4); }
     function easeIn(t) { return Math.pow(t, 1.9); }
@@ -244,12 +228,12 @@
       const phase = PHASES[phaseIndex];
       const dur = phase.sec * 1000;
       const p = Math.min(1, elapsed / dur);
-      const scale = scaleOf(phaseIndex, p);
+      const scale = reducedMotion.matches ? 0.8 : scaleOf(phaseIndex, p);
 
       ring.style.transform = 'scale(' + scale.toFixed(4) + ')';
 
       // 屏息阶段让外圈柔光缓慢起伏，形成"柔和呼吸微光"
-      if (phaseIndex === 1) {
+      if (phaseIndex === 1 && !reducedMotion.matches) {
         halo.style.opacity = (0.30 + 0.30 * Math.sin(p * Math.PI * 3)).toFixed(3);
         halo.style.transform = 'scale(' + (1.06 + 0.05 * Math.sin(p * Math.PI * 3)).toFixed(3) + ')';
       } else {
@@ -276,19 +260,18 @@
     function advance() {
       if (phaseIndex === 2) {
         cycles += 1;
-        cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.green + '">' +
+        cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.primary + '">' +
           cycles + '</span> 轮';
         phaseIndex = 0;
       } else {
         phaseIndex += 1;
       }
-      elapsed = 0;
     }
 
     function frame(ts) {
       if (!running) return;
       if (!lastTs) lastTs = ts;
-      const dt = Math.min(ts - lastTs, 260); // 防止切后台回来一次性跳变
+      const dt = ts - lastTs;
       lastTs = ts;
       elapsed += dt;
 
@@ -306,7 +289,6 @@
       hasStarted = true;
       lastTs = 0;
       toggleBtn.textContent = '暂停';
-      toggleBtn.style.background = BRAND.greenDeep;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(frame);
     }
@@ -318,7 +300,6 @@
         rafId = null;
       }
       toggleBtn.textContent = hasStarted ? '继续' : '开始练习';
-      toggleBtn.style.background = BRAND.green;
       if (showToast && showToast !== true) toast(showToast);
     }
 
@@ -328,7 +309,7 @@
       elapsed = 0;
       cycles = 0;
       hasStarted = false;
-      cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.green + '">0</span> 轮';
+      cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.primary + '">0</span> 轮';
       toggleBtn.textContent = '开始练习';
       idle();
       toast('已重置，回到 4-7-8 起点');
@@ -342,7 +323,7 @@
           cycles = 0;
           phaseIndex = 0;
           elapsed = 0;
-          cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.green + '">0</span> 轮';
+          cyclesEl.innerHTML = '已完成 <span class="font-semibold" style="color:' + BRAND.primary + '">0</span> 轮';
         }
         start();
       }
@@ -354,14 +335,7 @@
 
     return {
       el: el,
-      pause: function () { if (running) pause(); },
-      destroy: function () {
-        running = false;
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-      }
+      pause: function () { if (running) pause(); }
     };
   }
 
@@ -384,21 +358,21 @@
 
       '<div data-steps class="mt-4 space-y-4">' +
       // 第 1 步
-      '<div class="rounded-xl p-3" style="background:#FBFDFC;border:1px solid ' + BRAND.greenLine + '">' +
+      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
       '<div class="flex items-center gap-2">' +
       '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
-      BRAND.green + '">1</span>' +
-      '<label class="text-[13px] font-medium" style="color:' + BRAND.ink + '">发生了什么，以及脑海里的那句话</label>' +
+      BRAND.primary + '">1</span>' +
+      '<label for="tools-cbt-before" class="text-[13px] font-medium" style="color:' + BRAND.ink + '">发生了什么，以及脑海里的那句话</label>' +
       '</div>' +
-      '<textarea data-step1 rows="3" class="mt-2 w-full resize-none rounded-lg border border-stone-200 bg-white p-2.5 text-[13px] leading-relaxed outline-none focus:border-[#4A7C6F]" ' +
+      '<textarea id="tools-cbt-before" data-step1 rows="3" maxlength="600" class="mt-2 w-full resize-none rounded-lg border border-stone-200 bg-white p-2.5 text-[13px] leading-relaxed outline-none focus:border-current" ' +
       'placeholder="例：这次小组展示忘词了，大家肯定觉得我很差劲。"></textarea>' +
       '</div>' +
 
       // 第 2 步
-      '<div class="rounded-xl p-3" style="background:#FBFDFC;border:1px solid ' + BRAND.greenLine + '">' +
+      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
       '<div class="flex items-center gap-2">' +
       '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
-      BRAND.green + '">2</span>' +
+      BRAND.primary + '">2</span>' +
       '<label class="text-[13px] font-medium" style="color:' + BRAND.ink + '">这句话里藏着哪种思维陷阱？<span class="ml-1 text-[11px]" style="color:' +
       BRAND.sub + '">可多选</span></label>' +
       '</div>' +
@@ -406,42 +380,42 @@
       '</div>' +
 
       // 第 3 步
-      '<div class="rounded-xl p-3" style="background:#FBFDFC;border:1px solid ' + BRAND.greenLine + '">' +
+      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
       '<div class="flex items-center gap-2">' +
       '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
-      BRAND.green + '">3</span>' +
-      '<label class="text-[13px] font-medium" style="color:' + BRAND.ink + '">换个更客观、更温柔的说法</label>' +
+      BRAND.primary + '">3</span>' +
+      '<label for="tools-cbt-after" class="text-[13px] font-medium" style="color:' + BRAND.ink + '">换个更客观、更温柔的说法</label>' +
       '</div>' +
-      '<textarea data-step3 rows="3" class="mt-2 w-full resize-none rounded-lg border border-stone-200 bg-white p-2.5 text-[13px] leading-relaxed outline-none focus:border-[#4A7C6F]" ' +
+      '<textarea id="tools-cbt-after" data-step3 rows="3" maxlength="600" class="mt-2 w-full resize-none rounded-lg border border-stone-200 bg-white p-2.5 text-[13px] leading-relaxed outline-none focus:border-current" ' +
       'placeholder="小提示：如果是我最好的朋友遇到这件事，我会怎么跟他说？"></textarea>' +
       '</div>' +
       '</div>' +
 
       '<div class="mt-4 flex flex-wrap items-center gap-2">' +
-      '<button data-finish class="' + primaryBtnClass() + '" style="' + brandBtnStyle() + '">完成转念</button>' +
-      '<button data-clear class="' + ghostBtnClass() + ' border-stone-200" style="color:' + BRAND.sub + '">重新开始</button>' +
+      '<button data-finish class="tools-primary">完成转念</button>' +
+      '<button data-clear class="tools-outlined">重新开始</button>' +
       '<span class="text-[11px]" style="color:' + BRAND.sub + '">练习只保存在你自己的设备上</span>' +
       '</div>' +
 
       // 结果区
-      '<div data-result class="mt-4 hidden rounded-2xl p-4" style="background:' + BRAND.cream + '">' +
+      '<div data-result class="mt-4 hidden rounded-2xl p-4" style="background:' + BRAND.tertiaryContainer + '">' +
       '<div class="space-y-2">' +
       '<div class="rounded-xl bg-white/70 p-3">' +
-      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.creamText + '">旧想法</p>' +
-      '<p data-r-old class="mt-1 text-[13px] leading-relaxed line-through" style="color:#9A9F9C"></p>' +
+      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.onTertiaryContainer + '">旧想法</p>' +
+      '<p data-r-old class="mt-1 text-[13px] leading-relaxed line-through" style="color:#59647b"></p>' +
       '</div>' +
-      '<p class="text-center text-sm" style="color:' + BRAND.green + '">↓　换一个角度</p>' +
+      '<p class="text-center text-sm" style="color:' + BRAND.primary + '">↓　换一个角度</p>' +
       '<div class="rounded-xl bg-white p-3 shadow-sm">' +
-      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.green + '">新视角</p>' +
+      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.primary + '">新视角</p>' +
       '<p data-r-new class="mt-1 text-[13px] font-medium leading-relaxed" style="color:' + BRAND.ink + '"></p>' +
       '<div data-r-tags class="mt-2 flex flex-wrap gap-1.5"></div>' +
       '</div>' +
       '</div>' +
       '<div class="mt-3 flex flex-wrap gap-2">' +
-      '<button data-copy class="' + ghostBtnClass() + ' bg-white border-stone-200 text-[13px]" style="color:' + BRAND.green + '">复制这张转念卡片</button>' +
-      '<button data-save class="' + ghostBtnClass() + ' bg-white border-stone-200 text-[13px]" style="color:' + BRAND.green + '">保存到本机</button>' +
+      '<button data-copy class="tools-outlined">复制转念卡片</button>' +
+      '<button data-save class="tools-outlined">保存到本机</button>' +
       '</div>' +
-      '<p class="mt-2 text-[11px] leading-relaxed" style="color:' + BRAND.creamText + '">转念不是强迫自己乐观，而是把"绝对化的结论"换成"更接近事实的描述"。</p>' +
+      '<p class="mt-2 text-[11px] leading-relaxed" style="color:' + BRAND.onTertiaryContainer + '">转念不是强迫自己乐观，而是把"绝对化的结论"换成"更接近事实的描述"。</p>' +
       '</div>' +
       '</article>'
     );
@@ -459,118 +433,102 @@
     const saveBtn = el.querySelector('[data-save]');
 
     const selected = new Set();
-    let locked = false; // 结果展示后锁定输入，避免误改
+    let result = null;
+
+    function invalidateResult() {
+      result = null;
+      resultBox.classList.add('hidden');
+      saveBtn.disabled = false;
+    }
 
     BIAS_TAGS.forEach(function (tag) {
       const chip = h(
-        '<button type="button" class="rounded-full border px-3 py-1 text-[12px] transition-all duration-150" ' +
-        'style="border-color:#E4E7E5;color:' + BRAND.sub + ';background:#FFFFFF">' + esc(tag) + '</button>'
+        '<button type="button" class="tools-bias" aria-pressed="false">' + esc(tag) + '</button>'
       );
       chip.addEventListener('click', function () {
-        if (locked) {
-          toast('想改的话先点"重新开始"');
-          return;
-        }
-        if (selected.has(tag)) {
-          selected.delete(tag);
-          chip.style.background = '#FFFFFF';
-          chip.style.borderColor = '#E4E7E5';
-          chip.style.color = BRAND.sub;
-        } else {
-          selected.add(tag);
-          chip.style.background = BRAND.greenSoft;
-          chip.style.borderColor = BRAND.green;
-          chip.style.color = BRAND.greenDeep;
-        }
+        if (selected.has(tag)) selected.delete(tag);
+        else selected.add(tag);
+        chip.setAttribute('aria-pressed', String(selected.has(tag)));
+        invalidateResult();
       });
       biasWrap.appendChild(chip);
     });
+    step1.addEventListener('input', invalidateResult);
+    step3.addEventListener('input', invalidateResult);
 
     function resetAll() {
       selected.clear();
-      Array.prototype.forEach.call(biasWrap.children, function (chip) {
-        chip.style.background = '#FFFFFF';
-        chip.style.borderColor = '#E4E7E5';
-        chip.style.color = BRAND.sub;
+      biasWrap.querySelectorAll('button').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', 'false');
       });
       step1.value = '';
       step3.value = '';
-      resultBox.classList.add('hidden');
-      locked = false;
-      toast('已清空，重新写一次');
+      invalidateResult();
+      step1.focus();
     }
 
     function finish() {
-      if (locked) {
-        resultBox.classList.remove('hidden');
-        resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        return;
-      }
-      const s1 = step1.value.trim();
-      const s3 = step3.value.trim();
-      if (s1.length < 2) {
-        toast('第 1 步还空着：先把脑子里那句话写下来', 'danger');
+      const thought = step1.value.trim();
+      const reframe = step3.value.trim();
+      if (thought.length < 2) {
+        toast('先写下脑海里的那句话。', 'danger');
         step1.focus();
         return;
       }
-      if (selected.size === 0) {
-        toast('第 2 步至少选一个思维陷阱', 'danger');
+      if (!selected.size) {
+        toast('至少选一个思维陷阱。', 'danger');
+        biasWrap.querySelector('button').focus();
         return;
       }
-      if (s3.length < 2) {
-        toast('第 3 步还空着：试着对自己温柔一点', 'danger');
+      if (reframe.length < 2) {
+        toast('再写下一个更客观、温柔的说法。', 'danger');
         step3.focus();
         return;
       }
-
-      // 安全兜底：若旧想法里出现高危表达，走全站统一援助弹窗（不阻断练习本身）
-      if (Bridge.crisisCheck(s1)) {
-        Bridge.openCrisis(s1);
+      if (Bridge.crisisCheck(thought) || Bridge.crisisCheck(reframe)) {
+        Bridge.openCrisis();
+        return;
       }
 
-      rOld.textContent = '「' + s1 + '」';
-      rNew.textContent = '「' + s3 + '」';
-      rTags.innerHTML = Array.prototype.slice.call(selected).map(function (tag) {
-        return '<span class="rounded-full px-2 py-0.5 text-[11px]" style="background:' + BRAND.greenSoft +
-          ';color:' + BRAND.greenDeep + '">' + esc(tag) + '</span>';
-      }).join('');
-
+      if (!result) {
+        const now = new Date();
+        const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        result = { id: 'cbt_' + now.getTime(), date: localDate, thought, biases: [...selected], reframe };
+        rOld.textContent = thought;
+        rNew.textContent = reframe;
+        rTags.innerHTML = result.biases.map(function (tag) {
+          return '<span class="rounded-full px-2 py-0.5 text-[11px]" style="background:' + BRAND.primaryContainer +
+            ';color:' + BRAND.onPrimaryContainer + '">' + esc(tag) + '</span>';
+        }).join('');
+      }
       resultBox.classList.remove('hidden');
-      locked = true;
       resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      toast('转念完成，看看新的说法是不是更接近事实');
-    }
-
-    function composeText() {
-      return [
-        '【旧想法】' + step1.value.trim(),
-        '【识别到的思维陷阱】' + Array.prototype.slice.call(selected).join('、'),
-        '【新视角】' + step3.value.trim(),
-        '',
-        '—— 心栖校园 · CBT 思维转念练习'
-      ].join('\n');
     }
 
     copyBtn.addEventListener('click', function () {
-      copyText(composeText())
-        .then(function () { toast('已复制，可以贴到备忘录里'); })
-        .catch(function () { toast('复制失败，可以手动选中文字', 'danger'); });
+      if (!result) return;
+      const text = [
+        '【旧想法】' + result.thought,
+        '【识别到的思维陷阱】' + result.biases.join('、'),
+        '【新视角】' + result.reframe,
+        '',
+        '—— 心栖校园 · CBT 思维转念练习'
+      ].join('\n');
+      copyText(text)
+        .then(function () { toast('已复制转念练习。'); })
+        .catch(function () { toast('复制失败，可以手动选中文字。', 'danger'); });
     });
 
     saveBtn.addEventListener('click', function () {
+      if (!result) return;
       try {
         const list = JSON.parse(localStorage.getItem(CBT_STORAGE_KEY) || '[]');
-        list.unshift({
-          id: 'cbt_' + Date.now(),
-          date: new Date().toISOString().slice(0, 10),
-          thought: step1.value.trim(),
-          biases: Array.prototype.slice.call(selected),
-          reframe: step3.value.trim()
-        });
-        localStorage.setItem(CBT_STORAGE_KEY, JSON.stringify(list.slice(0, 30)));
-        toast('已保存到本机（最多保留 30 条）');
-      } catch (e) {
-        toast('本机存储不可用，建议先复制内容', 'danger');
+        const previous = Array.isArray(list) ? list.filter(entry => entry?.id !== result.id) : [];
+        localStorage.setItem(CBT_STORAGE_KEY, JSON.stringify([result, ...previous].slice(0, 30)));
+        saveBtn.disabled = true;
+        toast('已保存到当前浏览器（最多保留 30 条）。');
+      } catch {
+        toast('浏览器存储不可用，可以复制练习内容。', 'danger');
       }
     });
 
@@ -578,10 +536,7 @@
     clearBtn.addEventListener('click', resetAll);
 
     return {
-      el: el,
-      destroy: function () {
-        /* 纯静态交互，无需清理 */
-      }
+      el: el
     };
   }
 
@@ -595,12 +550,8 @@
     host.appendChild(grid);
 
     return {
-      onVisible: function () { /* 呼吸需用户主动开始，切回不自动播放 */ },
-      onHidden: function () { breathing.pause(); },
-      destroy: function () {
-        breathing.destroy();
-        cbt.destroy();
-      }
+      element: grid,
+      onHidden: function () { breathing.pause(); }
     };
   }
 
@@ -656,7 +607,7 @@
       body: [
         '普通的情绪低落通常有明确诱因（失恋、挂科、被否定），强度会随时间下降，几天内能缓过来，期间仍然能完成基本的事情，也还能从喜欢的事里获得一点乐趣。',
         '值得主动求助的信号（这是提醒，不是诊断标准）：①情绪低落或兴趣减退**几乎每天、持续两周以上**；②睡眠、食欲、体重出现明显改变；③注意力下降，明显影响上课、作业、考试；④持续回避社交、回避原本喜欢的活动；⑤出现"活着没什么意思""不如消失"这类想法——这一条不需要等两周，请立刻联系专业资源或身边信任的人。',
-        '求助路径从近到远：校心理健康教育中心（多数高校免费、可预约、有保密原则）→ 12355 青少年服务台、全国 24 小时免费心理援助热线 → 医院精神心理科门诊。去看医生不等于"我疯了"，它和发烧去内科是同一件事。',
+        '求助路径从近到远：校心理健康教育中心（多数高校免费、可预约、有保密原则）→ 12355 青少年服务台、全国统一心理援助热线 → 医院精神心理科门诊。去看医生不等于"我疯了"，它和发烧去内科是同一件事。',
         '本平台只提供情绪陪伴、心理科普与自助练习，不做任何医疗诊断，也不替代心理咨询与治疗。如果你正在犹豫"要不要去"，那通常就是可以去的时候。'
       ]
     }
@@ -666,16 +617,16 @@
     {
       icon: '☎️',
       name: '12355 青少年服务台',
-      desc: '共青团系统青少年心理与法律咨询服务，可电话或线上咨询，各地市均有接入。',
+      desc: '共青团系统青少年心理与法律咨询服务，提供心理及法律咨询，各地服务时间以当地公布为准。',
       action: '拨打 12355',
       href: 'tel:12355'
     },
     {
       icon: '🌙',
-      name: '全国 24 小时免费心理援助热线',
-      desc: '全天候值守，情绪崩溃、深夜无人可说的时刻可以直接打过去。',
-      action: '400-161-9995',
-      href: 'tel:4001619995'
+      name: '全国统一心理援助热线',
+      desc: '提供情绪疏导和心理援助，服务时间以当地热线为准。',
+      action: '12356',
+      href: 'tel:12356'
     },
     {
       icon: '🕯️',
@@ -699,25 +650,25 @@
     if (articleModal && articleModal.parentNode) return articleModal;
 
     articleModal = h(
-      '<div id="tools-article-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-stone-900/45 p-4 backdrop-blur-sm">' +
-      '<div class="relative w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl" style="max-height:86vh">' +
+      '<dialog id="tools-article-modal" class="help-dialog tools-article-dialog" aria-labelledby="tools-article-title">' +
+      '<div class="relative w-full overflow-hidden">' +
       '<div class="flex items-start justify-between gap-4 border-b border-stone-100 px-5 py-4">' +
       '<div class="min-w-0">' +
       '<p data-tag class="mb-1 inline-block rounded-full px-2 py-0.5 text-[11px]" style="background:' +
-      BRAND.cream + ';color:' + BRAND.creamText + '"></p>' +
-      '<h3 data-title class="text-base font-semibold leading-snug" style="color:' + BRAND.ink + '"></h3>' +
+      BRAND.tertiaryContainer + ';color:' + BRAND.onTertiaryContainer + '"></p>' +
+      '<h3 id="tools-article-title" data-title class="text-base font-semibold leading-snug" style="color:' + BRAND.ink + '"></h3>' +
       '</div>' +
-      '<button data-close class="shrink-0 rounded-full p-2 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-600" aria-label="关闭">' +
+      '<button type="button" data-close autofocus class="dialog-close shrink-0 grid place-items-center" aria-label="关闭">' +
       '<span class="block text-lg leading-none">✕</span></button>' +
       '</div>' +
-      '<div data-body class="max-h-[62vh] overflow-y-auto px-5 py-4 text-[13px] leading-[1.9]" style="color:#4A5450"></div>' +
+      '<div data-body class="max-h-[62vh] overflow-y-auto px-5 py-4 text-[13px] leading-[1.9]" style="color:#454e63"></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 px-5 py-3">' +
       '<p class="text-[11px]" style="color:' + BRAND.sub + '">内容为心理科普，不构成诊断或治疗建议</p>' +
       '<div class="flex gap-2">' +
       '<a href="tel:12355" class="rounded-full border px-3 py-1.5 text-[12px] no-underline" style="border-color:' +
-      BRAND.greenLine + ';color:' + BRAND.green + '">需要人陪？拨打 12355</a>' +
-      '<button data-ok class="rounded-full px-4 py-1.5 text-[12px] text-white" style="background:' + BRAND.green + '">我知道了</button>' +
-      '</div></div></div></div>'
+      BRAND.outline + ';color:' + BRAND.primary + '">需要人陪？拨打 12355</a>' +
+      '<button data-ok class="tools-primary">我知道了</button>' +
+      '</div></div></div></dialog>'
     );
 
     const closeFns = [
@@ -746,16 +697,11 @@
         return '<p class="mb-3 last:mb-0">' + html + '</p>';
       })
       .join('');
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    document.body.style.overflow = 'hidden';
+    if (!modal.open) modal.showModal();
   }
 
   function closeArticleModal() {
-    if (!articleModal) return;
-    articleModal.classList.add('hidden');
-    articleModal.classList.remove('flex');
-    document.body.style.overflow = '';
+    if (articleModal?.open) articleModal.close();
   }
 
   function buildEduView(host) {
@@ -765,16 +711,16 @@
     const grid = h('<div class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>');
     ARTICLES.forEach(function (a) {
       const card = h(
-        '<button type="button" class="group h-full rounded-2xl border border-stone-100 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">' +
+        '<button type="button" class="tools-surface group h-full rounded-2xl border border-stone-100 bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">' +
         '<div class="flex items-start gap-3">' +
         '<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg" style="background:' +
-        BRAND.greenSoft + '">' + a.icon + '</span>' +
+        BRAND.primaryContainer + '">' + a.icon + '</span>' +
         '<div class="min-w-0">' +
-        '<p class="text-[11px] tracking-wide" style="color:' + BRAND.green + '">1 分钟微科普 · ' + esc(a.tag) + '</p>' +
+        '<p class="text-[11px] tracking-wide" style="color:' + BRAND.primary + '">1 分钟微科普 · ' + esc(a.tag) + '</p>' +
         '<h4 class="mt-1 text-[14px] font-semibold leading-snug" style="color:' + BRAND.ink + '">' + esc(a.title) + '</h4>' +
         '</div></div>' +
         '<p class="mt-2 text-[12px] leading-relaxed" style="color:' + BRAND.sub + '">' + esc(a.summary) + '</p>' +
-        '<p class="mt-3 text-[12px] font-medium" style="color:' + BRAND.green + '">展开阅读 <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span></p>' +
+        '<p class="mt-3 text-[12px] font-medium" style="color:' + BRAND.primary + '">展开阅读 <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span></p>' +
         '</button>'
       );
       card.addEventListener('click', function () { openArticleModal(a); });
@@ -783,11 +729,11 @@
 
     // 援助通道
     const helpCard = h(
-      '<div class="rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
+      '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🏮 校内外专业援助通道</h3>' +
-      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.cream + ';color:' +
-      BRAND.creamText + '">遇到持续困扰时，主动求助是勇敢的表现</span>' +
+      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.tertiaryContainer + ';color:' +
+      BRAND.onTertiaryContainer + '">遇到持续困扰时，主动求助是勇敢的表现</span>' +
       '</div>' +
       '<div data-list class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"></div>' +
       '<p class="mt-3 text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">如果你或身边的人正处在紧急危险中，请优先联系身边可信任的人、校方值守人员或直接拨打 110 / 120。</p>' +
@@ -797,7 +743,7 @@
     const list = helpCard.querySelector('[data-list]');
     HOTLINES.forEach(function (item) {
       const row = h(
-        '<div class="rounded-xl p-3" style="background:#FBFCFB;border:1px solid #EFEFEC">' +
+        '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid #EFEFEC">' +
         '<div class="flex items-start gap-2.5">' +
         '<span class="text-base leading-none">' + item.icon + '</span>' +
         '<div class="min-w-0 flex-1">' +
@@ -806,9 +752,9 @@
         '</div></div>' +
         (item.href
           ? '<a href="' + item.href + '" class="mt-2.5 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] no-underline transition-colors" ' +
-            'style="border-color:' + BRAND.greenLine + ';color:' + BRAND.green + '">' + esc(item.action) + '</a>'
+            'style="border-color:' + BRAND.outline + ';color:' + BRAND.primary + '">' + esc(item.action) + '</a>'
           : '<button data-help class="mt-2.5 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] transition-colors" ' +
-            'style="border-color:' + BRAND.greenLine + ';color:' + BRAND.green + '">' + esc(item.action) + '</button>') +
+            'style="border-color:' + BRAND.outline + ';color:' + BRAND.primary + '">' + esc(item.action) + '</button>') +
         '</div>'
       );
       if (!item.href) {
@@ -870,10 +816,10 @@
     /* 隐私合规横幅 */
     wrap.appendChild(
       h(
-        '<div class="rounded-2xl p-4" style="background:' + BRAND.greenSoft + ';border:1px solid ' + BRAND.greenLine + '">' +
-        '<p class="text-[12px] leading-relaxed" style="color:' + BRAND.greenDeep + '">' +
-        '<strong>🔒 隐私合规说明：</strong>本看板仅展示全量匿名脱敏后的宏观统计原型数据，不追溯任何个人记录，' +
-        '用于辅助高校辅导员与社区精准开展心理科普与关怀活动。' +
+        '<div class="rounded-2xl p-4" style="background:' + BRAND.primaryContainer + ';border:1px solid ' + BRAND.outline + '">' +
+        '<p class="text-[12px] leading-relaxed" style="color:' + BRAND.onPrimaryContainer + '">' +
+        '<strong>课程演示数据</strong> · 数字、图表与建议均为虚构示例。' +
+        '个人日记、对话和练习不会汇入此看板。' +
         '</p></div>'
       )
     );
@@ -883,11 +829,11 @@
     METRICS.forEach(function (m) {
       metricGrid.appendChild(
         h(
-          '<div class="rounded-2xl border border-stone-100 bg-white p-4 shadow-sm">' +
+          '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-4 shadow-sm">' +
           '<p class="text-[11.5px] leading-relaxed" style="color:' + BRAND.sub + '">' + esc(m.label) + '</p>' +
           '<p class="mt-2 font-semibold leading-none tabular-nums" style="color:' + BRAND.ink + ';font-size:26px">' +
           esc(m.value) + '<span class="ml-1 text-[12px] font-normal" style="color:' + BRAND.sub + '">' + esc(m.unit) + '</span></p>' +
-          '<p class="mt-2 text-[11px]" style="color:' + BRAND.green + '">' + esc(m.note) + '</p>' +
+          '<p class="mt-2 text-[11px]" style="color:' + BRAND.primary + '">' + esc(m.note) + '</p>' +
           '</div>'
         )
       );
@@ -896,13 +842,13 @@
 
     /* 压力来源条形图 */
     const chartCard = h(
-      '<div class="rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
+      '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">📊 本学期校园压力来源分布</h3>' +
-      '<span class="text-[11px]" style="color:' + BRAND.sub + '">脱敏汇总 · 原型样例数据</span>' +
+      '<span class="text-[11px]" style="color:' + BRAND.sub + '">模拟统计</span>' +
       '</div>' +
       '<div class="relative mt-4" style="height:280px">' +
-      '<canvas data-chart></canvas>' +
+      '<canvas data-chart role="img" aria-label="模拟校园压力来源占比"></canvas>' +
       '<div data-fallback class="absolute inset-0 hidden flex-col justify-center gap-2.5"></div>' +
       '</div></div>'
     );
@@ -912,12 +858,12 @@
       '<div class="flex h-full flex-col rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🏷️ 高校高频情绪词墙</h3>' +
       '<p class="mt-1 text-xs" style="color:' + BRAND.sub + '">匿名倾诉文本关键词频次（字号越大表示出现越频繁）</p>' +
-      '<div data-words class="mt-4 flex flex-1 flex-wrap content-center items-center gap-x-3 gap-y-2.5 rounded-xl p-4" style="background:#FBFCFB;border:1px dashed #E4E7E5"></div>' +
+      '<div data-words class="mt-4 flex flex-1 flex-wrap content-center items-center gap-x-3 gap-y-2.5 rounded-xl p-4" style="background:var(--md-sys-color-surface-container-low);border:1px dashed #E4E7E5"></div>' +
       '<div class="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3 text-[11px]" style="color:' + BRAND.sub + '">' +
-      '<span class="rounded-full px-2 py-0.5" style="background:#F1F3F1">焦虑 · 疲惫 · 迷茫</span>' +
+      '<span class="rounded-full px-2 py-0.5" style="background:#eaeefa">焦虑 · 疲惫 · 迷茫</span>' +
       '<span>稳居本学期前三位，期末与秋招双重叠加</span>' +
       '</div>' +
-      '<p class="mt-2 text-[11px] leading-relaxed" style="color:#9AA39F">统计口径：近 7 天匿名倾诉文本的分词频次，仅用于趋势观察，不代表任何个体诊断。</p>' +
+      '<p class="mt-2 text-[11px] leading-relaxed" style="color:#59647b">统计口径：近 7 天匿名倾诉文本的分词频次，仅用于趋势观察，不代表任何个体诊断。</p>' +
       '</div>'
     );
 
@@ -926,30 +872,30 @@
       wordWrap.appendChild(
         h(
           '<span class="select-none transition-transform duration-200 hover:scale-105" style="font-size:' + t.size +
-          'px;font-weight:' + t.weight + ';color:' + BRAND.green + ';opacity:' + t.op + '">' + esc(t.text) + '</span>'
+          'px;font-weight:' + t.weight + ';color:' + BRAND.primary + ';opacity:' + t.op + '">' + esc(t.text) + '</span>'
         )
       );
     });
 
     /* 社区治理精准干预建议 */
     const suggestCard = h(
-      '<div class="rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
+      '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
       '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🧭 社区治理精准干预建议</h3>' +
-      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.cream + ';color:' +
-      BRAND.creamText + '">规则触发 · 第 15-17 周</span>' +
+      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.tertiaryContainer + ';color:' +
+      BRAND.onTertiaryContainer + '">规则触发 · 第 15-17 周</span>' +
       '</div>' +
-      '<div class="mt-3 rounded-xl p-3" style="background:' + BRAND.cream + '">' +
-      '<p class="text-[12.5px] leading-relaxed" style="color:#6E6250">' +
-      '系统监测到第 15-17 周「学业考试」相关词频较学期均值上升 <strong>23%</strong>，' +
+      '<div class="mt-3 rounded-xl p-3" style="background:' + BRAND.tertiaryContainer + '">' +
+      '<p class="text-[12.5px] leading-relaxed" style="color:#163843">' +
+      '在示例情境中，第 15–17 周「学业考试」相关词频较学期均值上升 <strong>23%</strong>，' +
       '深夜 0-3 点互动占比同步升高，建议在考试周前启动定向关怀动作。' +
       '</p></div>' +
-      '<ul class="mt-3 space-y-2 text-[12.5px] leading-relaxed" style="color:#4A5450">' +
-      '<li class="flex gap-2"><span style="color:' + BRAND.green + '">①</span><span>心理中心定向推送「考前 1 分钟减压呼吸微课」至各学院班级群，配合本平台呼吸工具使用。</span></li>' +
-      '<li class="flex gap-2"><span style="color:' + BRAND.green + '">②</span><span>以楼栋为单位开展线下解压活动（自习室解压角、考前团体放松），优先覆盖词频上升最快的学院。</span></li>' +
-      '<li class="flex gap-2"><span style="color:' + BRAND.green + '">③</span><span>辅导员关注深夜高频使用群体，以"关心作息"而非"筛查问题"的方式做一次轻量回访。</span></li>' +
+      '<ul class="mt-3 space-y-2 text-[12.5px] leading-relaxed" style="color:#454e63">' +
+      '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">①</span><span>心理中心定向推送「考前 1 分钟减压呼吸微课」至各学院班级群，配合本平台呼吸工具使用。</span></li>' +
+      '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">②</span><span>以楼栋为单位开展线下解压活动（自习室解压角、考前团体放松），优先覆盖词频上升最快的学院。</span></li>' +
+      '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">③</span><span>辅导员可面向班级普及健康作息知识，提供自愿参与的支持活动。</span></li>' +
       '</ul>' +
-      '<p class="mt-3 text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">所有干预均基于匿名聚合统计，不定位、不标记、不评价任何个体；看板数据为课程演示原型，非真实统计口径。</p>' +
+      '<p class="mt-3 text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">此处展示课程方案中的群体支持示例。</p>' +
       '</div>'
     );
 
@@ -965,7 +911,7 @@
     const canvas = chartCard.querySelector('[data-chart]');
     const fallback = chartCard.querySelector('[data-fallback]');
     let chart = null;
-    let resizeHandler = null;
+    let retryTimer = null;
 
     function drawFallbackBars() {
       canvas.style.display = 'none';
@@ -975,8 +921,8 @@
         return (
           '<div class="flex items-center gap-2">' +
           '<span class="w-16 shrink-0 text-right text-[11px]" style="color:' + BRAND.sub + '">' + esc(d.label) + '</span>' +
-          '<div class="h-3 flex-1 rounded-full" style="background:#F1F3F1">' +
-          '<div class="h-3 rounded-full" style="width:' + d.value * 2.4 + '%;background:' + BRAND.green + '"></div>' +
+          '<div class="h-3 flex-1 rounded-full" style="background:#eaeefa">' +
+          '<div class="h-3 rounded-full" style="width:' + d.value * 2.4 + '%;background:' + BRAND.primary + '"></div>' +
           '</div>' +
           '<span class="w-8 text-[11px] tabular-nums" style="color:' + BRAND.ink + '">' + d.value + '%</span>' +
           '</div>'
@@ -989,17 +935,20 @@
         chart.resize();
         return;
       }
-      if (!isElementVisible(canvas)) return;
+      if (!isElementVisible(chartCard)) return;
       if (typeof window.Chart !== 'function') {
         drawFallbackBars();
         return;
       }
       // Tailwind CDN 尚未渲染完时容器宽度可能为 0，稍等一帧再画
       if (canvas.parentNode.clientWidth < 40) {
-        setTimeout(ensureChart, 180);
+        retryTimer = setTimeout(ensureChart, 180);
         return;
       }
 
+      canvas.style.display = '';
+      fallback.classList.add('hidden');
+      fallback.classList.remove('flex');
       chart = new window.Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
@@ -1007,8 +956,8 @@
           datasets: [{
             label: '压力来源占比',
             data: STRESS_DATA.map(function (d) { return d.value; }),
-            backgroundColor: ['#4A7C6F', '#6E9C8D', '#94B8AB', '#C3D6CD', '#E4EDE8'],
-            borderColor: ['#4A7C6F', '#6E9C8D', '#94B8AB', '#C3D6CD', '#E4EDE8'],
+            backgroundColor: ['#3b53a3', '#6278bf', '#798dcc', '#9baae0', '#b8c5ed'],
+            borderColor: ['#3b53a3', '#6278bf', '#798dcc', '#9baae0', '#b8c5ed'],
             borderWidth: 1,
             borderRadius: 8,
             borderSkipped: false,
@@ -1024,7 +973,7 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: 'rgba(47,58,54,.92)',
+              backgroundColor: 'rgba(34,43,76,.95)',
               displayColors: false,
               padding: 10,
               callbacks: {
@@ -1038,7 +987,7 @@
               grid: { color: 'rgba(0,0,0,.04)', drawTicks: false },
               border: { display: false },
               ticks: {
-                color: '#9AA39F',
+                color: '#59647b',
                 font: { size: 11 },
                 callback: function (v) { return v + '%'; },
                 stepSize: 10
@@ -1047,16 +996,12 @@
             y: {
               grid: { display: false },
               border: { display: false },
-              ticks: { color: '#5C6662', font: { size: 12 } }
+              ticks: { color: '#454e63', font: { size: 12 } }
             }
           }
         }
       });
 
-      resizeHandler = function () {
-        if (chart && isElementVisible(canvas)) chart.resize();
-      };
-      window.addEventListener('resize', resizeHandler);
     }
 
     // 首次直接尝试（若当前页面可见就立刻画，否则等 tabChanged）
@@ -1065,14 +1010,12 @@
     return {
       onVisible: function () {
         // 切回本页：容器宽度恢复，补画/重排图表
-        setTimeout(ensureChart, 60);
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(ensureChart, 60);
       },
       onHidden: function () { },
       destroy: function () {
-        if (resizeHandler) {
-          window.removeEventListener('resize', resizeHandler);
-          resizeHandler = null;
-        }
+        clearTimeout(retryTimer);
         if (chart) {
           try { chart.destroy(); } catch (e) { /* ignore */ }
           chart = null;
@@ -1085,114 +1028,91 @@
    * 视图注册与切换
    * ========================================================================= */
   const VIEWS = {
-    relax: {
-      label: '🌿 自助放松工具',
-      full: '自助放松工具',
-      build: buildRelaxView
-    },
-    edu: {
-      label: '📖 校园科普与专业援助',
-      full: '校园科普与专业援助',
-      build: buildEduView
-    },
-    dashboard: {
-      label: '📊 校园情绪晴雨表',
-      full: '校园情绪晴雨表',
-      build: buildDashboardView
-    }
+    relax: { label: '放松练习', build: buildRelaxView },
+    edu: { label: '校园科普与援助', build: buildEduView },
+    dashboard: { label: '校园情绪晴雨表', build: buildDashboardView }
   };
-
+  const viewKeys = Object.keys(VIEWS);
   let sectionEl = null;
   let navEl = null;
   let hostEl = null;
   let currentKey = 'relax';
   let currentView = null;
+  let relaxView = null;
   let mounted = false;
 
-  function updateNav() {
-    if (!navEl) return;
-    Array.prototype.forEach.call(navEl.children, function (btn) {
-      const key = btn.getAttribute('data-view');
-      const active = key === currentKey;
-      btn.className =
-        'rounded-full border px-3.5 py-1.5 text-[12.5px] whitespace-nowrap transition-all duration-200';
-      if (active) {
-        btn.style.background = BRAND.green;
-        btn.style.borderColor = BRAND.green;
-        btn.style.color = '#FFFFFF';
-        btn.style.boxShadow = '0 6px 18px rgba(74,124,111,.22)';
-      } else {
-        btn.style.background = '#FFFFFF';
-        btn.style.borderColor = '#E4E7E5';
-        btn.style.color = BRAND.sub;
-        btn.style.boxShadow = 'none';
-      }
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-  }
-
   function switchView(key) {
-    if (!VIEWS[key]) return;
-    if (currentView && typeof currentView.destroy === 'function') {
-      currentView.destroy();
-      currentView = null;
-    }
-    hostEl.innerHTML = '';
+    if (!Object.hasOwn(VIEWS, key) || !hostEl || (key === currentKey && currentView)) return;
+    currentView?.onHidden?.();
+    currentView?.destroy?.();
+    hostEl.replaceChildren();
     currentKey = key;
-    currentView = VIEWS[key].build(hostEl);
-    updateNav();
-    // 若切换时页面已可见，通知一次 onVisible
-    if (isElementVisible(sectionEl) && currentView && typeof currentView.onVisible === 'function') {
-      currentView.onVisible();
+    if (key === 'relax' && relaxView) {
+      hostEl.appendChild(relaxView.element);
+      currentView = relaxView;
+    } else {
+      currentView = VIEWS[key].build(hostEl);
+      if (key === 'relax') relaxView = currentView;
     }
+    navEl.querySelectorAll('[role="tab"]').forEach(function (button) {
+      const active = button.dataset.view === key;
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    hostEl.setAttribute('aria-labelledby', 'tools-tab-' + key);
+    if (isElementVisible(sectionEl)) currentView?.onVisible?.();
   }
 
   function mount() {
     sectionEl = document.getElementById('tab-tools');
-    if (!sectionEl) {
-      // 主壳尚未推送时也不报错，静默退出
-      return;
-    }
-    if (mounted) return;
+    if (!sectionEl || mounted) return;
     mounted = true;
 
     sectionEl.innerHTML =
-      '<div id="tools-root" class="w-full py-1">' +
-      '<div class="mb-4 flex flex-wrap items-end justify-between gap-2">' +
-      '<div>' +
-      '<p class="text-[11px] tracking-[.2em]" style="color:' + BRAND.sub + '">自 助 工 具 箱</p>' +
-      '<h2 class="mt-1 text-lg font-semibold sm:text-xl" style="color:' + BRAND.ink + '">先让身体慢下来，再陪情绪待一会儿</h2>' +
-      '</div>' +
-      '<p class="text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">非医疗声明：本页练习属自助放松与心理科普，不替代心理咨询与医疗诊断。</p>' +
-      '</div>' +
-      '<div id="tools-nav" role="tablist" class="mb-4 flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">' +
-      Object.keys(VIEWS).map(function (k) {
-        return '<button type="button" role="tab" data-view="' + k + '">' + VIEWS[k].label + '</button>';
+      '<div id="tools-root">' +
+      '<header class="section-intro"><h1>自助工具</h1>' +
+      '<p>跟着节奏放松呼吸、练习转换视角，或查找校内外的支持资源。</p></header>' +
+      '<div id="tools-nav" role="tablist" aria-label="自助工具分类" class="mb-4">' +
+      viewKeys.map(function (key) {
+        return '<button type="button" role="tab" id="tools-tab-' + key +
+          '" aria-controls="tools-view-host" data-view="' + key + '">' + VIEWS[key].label + '</button>';
       }).join('') +
       '</div>' +
-      '<div id="tools-view-host"></div>' +
+      '<div id="tools-view-host" role="tabpanel" tabindex="0"></div>' +
       '</div>';
 
     navEl = sectionEl.querySelector('#tools-nav');
     hostEl = sectionEl.querySelector('#tools-view-host');
-
-    Array.prototype.forEach.call(navEl.children, function (btn) {
-      btn.addEventListener('click', function () {
-        const key = btn.getAttribute('data-view');
-        if (key !== currentKey) switchView(key);
-      });
+    navEl.addEventListener('click', function (event) {
+      const button = event.target.closest('[data-view]');
+      if (button) switchView(button.dataset.view);
+    });
+    navEl.addEventListener('keydown', function (event) {
+      const index = viewKeys.indexOf(currentKey);
+      const next = {
+        ArrowLeft: (index - 1 + viewKeys.length) % viewKeys.length,
+        ArrowRight: (index + 1) % viewKeys.length,
+        Home: 0,
+        End: viewKeys.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const key = viewKeys[next];
+      switchView(key);
+      document.getElementById('tools-tab-' + key).focus();
     });
 
     switchView(currentKey);
-
-    // 全站 tab 切换联动：进入刷新图表、离开暂停定时器
     window.addEventListener('tabChanged', onTabChanged);
-    // 兜底：有些实现只派发 diaryUpdated 等事件，这里再监听一次自定义跳转
-    window.addEventListener('toolsFocus', function (e) {
-      const key = e && e.detail && e.detail.view;
-      if (key && VIEWS[key]) {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) currentView?.onHidden?.();
+    });
+    window.addEventListener('load', onTabChanged);
+    window.addEventListener('toolsFocus', function (event) {
+      const key = event.detail?.view;
+      if (Object.hasOwn(VIEWS, key)) {
         switchView(key);
-        if (sectionEl) sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        sectionEl.scrollIntoView({ block: 'start' });
       }
     });
   }
@@ -1207,31 +1127,18 @@
   }
 
   function highlightToolCard(type) {
-    setTimeout(function () {
-      if (!sectionEl) return;
-      const card = sectionEl.querySelector('[data-tool-card="' + type + '"]');
-      if (!card) return;
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const prevShadow = card.style.boxShadow;
-      const prevBorder = card.style.borderColor;
-      card.style.borderColor = BRAND.green;
-      card.style.boxShadow = '0 0 0 4px rgba(74,124,111,0.18)';
-      setTimeout(function () {
-        card.style.borderColor = prevBorder;
-        card.style.boxShadow = prevShadow;
-      }, 1800);
-    }, 80);
+    const card = sectionEl?.querySelector('[data-tool-card="' + type + '"]');
+    if (!card) return;
+    const heading = card.querySelector('h3');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
-  // 对外暴露一个轻量入口，方便 module-chat.js 推荐工具时精确跳到对应练习
   window.ToolsModule = {
     show: function (viewKey) {
-      if (VIEWS[viewKey]) switchView(viewKey);
-      if (Bridge.switchTab('tools')) return;
-      if (sectionEl) {
-        sectionEl.classList.remove('hidden');
-        switchView(viewKey || 'relax');
-      }
+      switchView(viewKey || currentKey);
+      if (!Bridge.switchTab('tools')) sectionEl?.classList.remove('hidden');
     },
     focusBreathing: function () {
       this.show('relax');
@@ -1241,7 +1148,7 @@
       this.show('relax');
       highlightToolCard('cbt');
     },
-    refresh: function () { if (mounted) switchView(currentKey); }
+    refresh: onTabChanged
   };
 
   /* ------------------------------------------------------------------ 启动 */

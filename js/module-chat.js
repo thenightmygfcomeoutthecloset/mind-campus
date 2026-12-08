@@ -23,29 +23,16 @@
    * ------------------------------------------------------------ */
   var API_URL = '/api/chat';
 
-  // 低饱和治愈风配色（与全站统一视觉规范一致）
-  var COLOR = {
-    primary: '#4A7C6F',
-    primaryHover: '#3B655A',
-    accent: '#F3ECE1',      // 浅杏暖米（提示语、标签底色）
-    bg: '#F6F8F6',
-    crisis: '#D9534F',
-    textDark: '#374151',
-    text: '#4B5563',
-    textMuted: '#9CA3AF',
-    border: '#EDEAE2'
-  };
-
   // 大学生高频倾诉场景快捷卡片
   var SCENE_CARDS = [
-    { icon: '📚', text: '期末复习进度落后，怕挂科影响绩点' },
-    { icon: '🛏️', text: '宿舍作息不同步，又不好意思开口沟通' },
-    { icon: '💼', text: '看到同学都拿到实习或保研，我很焦虑迷茫' },
-    { icon: '🌧️', text: '莫名其妙提不起劲，觉得自己什么都做不好' }
+    { icon: '📚', title: '期末复习', text: '期末复习进度落后，怕挂科影响绩点' },
+    { icon: '🛏️', title: '宿舍相处', text: '宿舍作息不同步，又不好意思开口沟通' },
+    { icon: '💼', title: '升学与实习', text: '看到同学都拿到实习或保研，我很焦虑迷茫' },
+    { icon: '🌧️', title: '情绪低落', text: '莫名其妙提不起劲，觉得自己什么都做不好' }
   ];
 
   // 接口等待阶段文案（用于优雅的动态加载态）
-  var LOADING_STEPS = ['情绪感知中', '匹配校园支持策略', '生成共情回应'];
+  var LOADING_STEPS = ['已发送', '等待回复', '正在准备回应'];
 
   /* ------------------------------------------------------------
    * 二、全局对象引用（做存在性判断，支持独立调试）
@@ -71,9 +58,9 @@
     }
     return false;
   }
-  function storeOpenCrisisModal(text) {
+  function storeOpenCrisisModal() {
     if (AppStore && typeof AppStore.openCrisisModal === 'function') {
-      try { AppStore.openCrisisModal(text); return true; } catch (e) { return false; }
+      try { AppStore.openCrisisModal('detected'); return true; } catch (e) { return false; }
     }
     return false;
   }
@@ -89,11 +76,15 @@
    * ------------------------------------------------------------ */
   var messages = [];       // 本地对话记录（含结构化的 AI 回复）
   var isSending = false;   // 发送中防连点标志
+  var currentRequest = null;
+  var confirmTimer = null;
+  var composing = false;
   var loadingTimer = null; // 加载动画定时器
   var container = null;    // <section id="tab-chat">
   var messagesEl = null;   // 消息列表容器
   var inputEl = null;      // 输入框
-  var sendBtn = null;      // 发送按钮
+  var sendBtn = null;
+  var clearBtn = null;      // 发送按钮
 
   /* ------------------------------------------------------------
    * 四、工具函数
@@ -108,15 +99,10 @@
   }
 
   function scrollToBottom() {
-    if (!messagesEl || !messages.length) return;
+    if (container.classList.contains('hidden')) return;
     requestAnimationFrame(function () {
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-      var chatTab = document.getElementById('tab-chat');
-      if (chatTab && !chatTab.classList.contains('hidden')) {
-        window.scrollTo({
-          top: document.documentElement.scrollHeight,
-          behavior: 'smooth'
-        });
+      if (!container.classList.contains('hidden')) {
+        document.getElementById('mc-composer-end').scrollIntoView({ block: 'end' });
       }
     });
   }
@@ -229,72 +215,12 @@
    * 六、界面渲染
    * ------------------------------------------------------------ */
 
-  // 注入模块专属样式（颜色精确到规范值，类名以 mc- 前缀避免冲突）
-  function injectStyles() {
-    if (document.getElementById('mc-chat-style')) return;
-    var style = document.createElement('style');
-    style.id = 'mc-chat-style';
-    style.textContent = [
-      '.mc-wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 110px; }',
-      '.mc-input-bar { position:fixed; bottom:0; left:0; right:0; background:rgba(246,248,246,0.96); backdrop-filter:blur(6px); border-top:1px solid ' + COLOR.border + '; padding:12px 16px; z-index:20; }',
-      '@media (max-width: 767px){ .mc-wrap { padding-bottom: 160px; } .mc-input-bar { bottom: 58px; padding: 10px 12px; } }',
-      '.mc-card { background:#FFFFFF; border:1px solid ' + COLOR.border + '; border-radius:1rem; box-shadow:0 1px 2px rgba(0,0,0,0.04); }',
-      '.mc-bubble { max-width: 82%; padding: 14px 16px; border-radius: 1rem; line-height: 1.7; font-size: 15px; word-break: break-word; }',
-      '.mc-user-bubble { margin-left: auto; background:' + COLOR.primary + '; color:#fff; border-bottom-right-radius: 4px; }',
-      '.mc-ai-bubble { margin-right: auto; background:#fff; border:1px solid ' + COLOR.border + '; border-bottom-left-radius: 4px; color:' + COLOR.textDark + '; }',
-      '.mc-badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; line-height:1.6; }',
-      '.mc-badge-emotion { background:' + COLOR.accent + '; color:' + COLOR.primary + '; font-weight:600; }',
-      '.mc-badge-scene { background:' + COLOR.bg + '; color:' + COLOR.text + '; }',
-      '.mc-steps { margin-top:10px; background:' + COLOR.bg + '; border:1px solid ' + COLOR.border + '; border-radius:0.75rem; padding:10px 12px; font-size:13px; }',
-      '.mc-steps summary { cursor:pointer; color:' + COLOR.primary + '; font-weight:600; user-select:none; }',
-      '.mc-steps ol { margin:10px 0 2px; padding-left: 18px; color:' + COLOR.text + '; }',
-      '.mc-steps ol li { margin-bottom:6px; }',
-      '.mc-reply { margin-top:10px; }',
-      '.mc-tool-card { margin-top:12px; background:' + COLOR.accent + '; border:1px solid ' + COLOR.border + '; border-radius:0.75rem; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }',
-      '.mc-tool-title { font-weight:600; color:' + COLOR.textDark + '; font-size:14px; }',
-      '.mc-tool-desc { font-size:12px; color:' + COLOR.text + '; margin-top:2px; }',
-      '.mc-tool-btn { flex-shrink:0; background:' + COLOR.primary + '; color:#fff; border:none; border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; transition:background .15s; }',
-      '.mc-tool-btn:hover { background:' + COLOR.primaryHover + '; }',
-      '.mc-quote { margin-top:10px; font-size:12px; color:' + COLOR.textMuted + '; font-style:italic; }',
-      '.mc-scene-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }',
-      '@media (max-width: 480px){ .mc-scene-grid { grid-template-columns:1fr; } .mc-bubble{ max-width:92%; } }',
-      '.mc-scene-btn { text-align:left; background:#fff; border:1px solid ' + COLOR.border + '; border-radius:0.9rem; padding:12px; cursor:pointer; font-size:13px; color:' + COLOR.textDark + '; transition:border-color .15s, box-shadow .15s; }',
-      '.mc-scene-btn:hover { border-color:' + COLOR.primary + '; box-shadow:0 2px 8px rgba(74,124,111,0.12); }',
-      '.mc-loading-row { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:13px; color:' + COLOR.textMuted + '; transition:all .3s; }',
-      '.mc-loading-row.active { color:' + COLOR.primary + '; font-weight:600; }',
-      '.mc-dot { width:8px; height:8px; border-radius:999px; background:#ddd; flex-shrink:0; }',
-      '.mc-loading-row.active .mc-dot { background:' + COLOR.primary + '; animation:mc-pulse 1s infinite; }',
-      '@keyframes mc-pulse { 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.4; transform:scale(1.4);} }',
-      '.mc-crisis-tip { background:#FDF0EF; border:1px solid ' + COLOR.crisis + '; color:' + COLOR.crisis + '; border-radius:0.9rem; padding:14px 16px; font-size:14px; }',
-      '.mc-input { width:100%; min-height:44px; max-height:120px; resize:none; border:1px solid ' + COLOR.border + '; border-radius:0.9rem; padding:12px 14px; font-size:14px; color:' + COLOR.textDark + '; background:#fff; outline:none; transition:border-color .15s; }',
-      '.mc-input:focus { border-color:' + COLOR.primary + '; }',
-      '.mc-send-btn { background:' + COLOR.primary + '; color:#fff; border:none; border-radius:0.9rem; padding:0 20px; font-size:14px; cursor:pointer; transition:background .15s; white-space:nowrap; }',
-      '.mc-send-btn:hover:not(:disabled) { background:' + COLOR.primaryHover + '; }',
-      '.mc-send-btn:disabled { opacity:.5; cursor:not-allowed; }',
-      '.mc-clear-btn { background:transparent; border:none; color:' + COLOR.textMuted + '; font-size:12px; cursor:pointer; text-decoration:underline; }',
-      '.mc-clear-btn:hover { color:' + COLOR.textDark + '; }'
-    ].join('\n');
-    document.head.appendChild(style);
-  }
-
-  function renderWelcome() {
-    var cardsHtml = SCENE_CARDS.map(function (c) {
-      return '<button type="button" class="mc-scene-btn" data-scene="' + escapeHtml(c.text) + '">' +
-        '<span style="margin-right:6px;">' + c.icon + '</span>' + escapeHtml(c.text) +
-        '</button>';
+  function sceneButtons() {
+    return SCENE_CARDS.map(function (scene) {
+      return '<button type="button" class="mc-scene-btn" data-scene="' + escapeHtml(scene.text) + '">' +
+        '<span class="mc-scene-icon" aria-hidden="true">' + scene.icon + '</span>' +
+        '<span>' + scene.title + '</span><span class="mc-scene-arrow" aria-hidden="true">↗</span></button>';
     }).join('');
-
-    var el = document.createElement('div');
-    el.className = 'mc-welcome';
-    el.innerHTML =
-      '<div class="mc-card" style="padding:20px; margin-bottom:16px;">' +
-        '<h3 style="margin:0 0 6px; font-size:17px; color:' + COLOR.textDark + ';">🌿 你好呀，我是心栖</h3>' +
-        '<p style="margin:0; font-size:13px; color:' + COLOR.text + ';">在这里，你可以安心地把情绪说出来。我不会评判你，只会陪着你慢慢理一理。<br>' +
-        '<span style="color:' + COLOR.textMuted + ';">本平台仅提供情绪陪伴，不替代专业心理咨询与医疗诊断。</span></p>' +
-      '</div>' +
-      '<div style="font-size:13px; color:' + COLOR.text + '; margin:0 0 8px 2px;">✨ 也可以从一个场景开始聊：</div>' +
-      '<div class="mc-scene-grid">' + cardsHtml + '</div>';
-    messagesEl.appendChild(el);
   }
 
   function renderUserMessage(content) {
@@ -307,7 +233,8 @@
   function renderCrisisTip() {
     var el = document.createElement('div');
     el.className = 'mc-crisis-tip';
-    el.innerHTML = '🫂 我注意到你的话里可能藏着很难受的时刻。请先停一下，看看这个页面上的专业求助方式——有人能真正帮到你，也请记得，你很重要。';
+    el.innerHTML = '如果你此刻需要支持，可以先联系身边可信任的人。' +
+      '<button type="button" data-reopen-help>查看人工求助方式</button>';
     messagesEl.appendChild(el);
   }
 
@@ -323,23 +250,23 @@
     var el = document.createElement('div');
     el.className = 'mc-bubble mc-ai-bubble';
 
-    var stepsHtml = (data.steps && data.steps.length)
-      ? '<details class="mc-steps" open>' +
-          '<summary>💡 AI 情绪理解过程</summary>' +
+    var stepsHtml = (Array.isArray(data.steps) && data.steps.length)
+      ? '<details class="mc-steps">' +
+          '<summary>回应要点</summary>' +
           '<ol>' + data.steps.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('') + '</ol>' +
         '</details>'
       : '';
 
     var toolHtml = '';
     var tool = data.recommendedTool;
-    if (tool && tool.type && tool.type !== 'none') {
+    if (tool && (tool.type === 'breathing' || tool.type === 'cbt')) {
       toolHtml =
         '<div class="mc-tool-card">' +
           '<div>' +
             '<div class="mc-tool-title">🧘 ' + escapeHtml(tool.title || '推荐自助小练习') + '</div>' +
             '<div class="mc-tool-desc">' + escapeHtml(tool.desc || '') + '</div>' +
           '</div>' +
-          '<button type="button" class="mc-tool-btn" data-goto="tools" data-tool-type="' + escapeHtml(tool.type) + '">去练习 →</button>' +
+          '<button type="button" class="mc-tool-btn" data-tool-type="' + escapeHtml(tool.type) + '">去练习 →</button>' +
         '</div>';
     }
 
@@ -352,8 +279,9 @@
         '<span class="mc-badge mc-badge-emotion">😌 ' + escapeHtml(data.emotion || '情绪') + '</span> ' +
         '<span class="mc-badge mc-badge-scene">' + escapeHtml(data.scene || '校园日常') + '</span>' +
       '</div>' +
-      stepsHtml +
+      (data.isFallback || data.source === 'demo' ? '<span class="mc-source">演示应答 · 当前未取得 AI 回复</span>' : '') +
       '<p class="mc-reply">' + escapeHtml(data.reply || '') + '</p>' +
+      stepsHtml +
       toolHtml +
       quoteHtml;
 
@@ -365,6 +293,8 @@
     var el = document.createElement('div');
     el.className = 'mc-bubble mc-ai-bubble';
     el.id = 'mc-loading-bubble';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-label', '正在等待回复');
     var rows = LOADING_STEPS.map(function (s, i) {
       return '<div class="mc-loading-row' + (i === 0 ? ' active' : '') + '" data-step="' + i + '">' +
         '<span class="mc-dot"></span><span>' + s + '</span>' +
@@ -392,44 +322,31 @@
     if (bubble && bubble.parentNode) { bubble.parentNode.removeChild(bubble); }
   }
 
-  function renderAll() {
-    if (!messagesEl) return;
-    messagesEl.innerHTML = '';
+  function renderAll(scroll) {
+    var hasMessages = messages.length > 0;
+    container.querySelector('.mc-hero').hidden = hasMessages;
+    container.querySelector('.mc-welcome').hidden = hasMessages;
+    container.querySelector('.mc-thread-head').hidden = !hasMessages;
+    container.querySelector('.mc-chat-card').classList.toggle('mc-conversation', hasMessages);
+    container.querySelector('.mc-layout').classList.toggle('mc-active-layout', hasMessages);
+    clearBtn.hidden = !hasMessages;
+    messagesEl.hidden = !hasMessages;
+    messagesEl.innerHTML = hasMessages
+      ? '<details class="mc-quick"><summary>换个话题</summary><div class="mc-scene-grid">' + sceneButtons() + '</div></details>'
+      : '';
 
-    if (messages.length === 0) {
-      renderWelcome();
-    } else {
-      // 对话非空时，顶部保留可折叠的快捷倾诉入口
-      var quick = document.createElement('div');
-      quick.className = 'mc-card';
-      quick.style.cssText = 'padding:12px 16px; margin-bottom:16px;';
-      quick.innerHTML =
-        '<details>' +
-          '<summary style="cursor:pointer; color:' + COLOR.primary + '; font-size:13px; font-weight:600;">✨ 快捷倾诉（点此展开）</summary>' +
-          '<div class="mc-scene-grid" style="margin-top:10px;">' +
-            SCENE_CARDS.map(function (c) {
-              return '<button type="button" class="mc-scene-btn" data-scene="' + escapeHtml(c.text) + '">' +
-                '<span style="margin-right:6px;">' + c.icon + '</span>' + escapeHtml(c.text) + '</button>';
-            }).join('') +
-          '</div>' +
-        '</details>';
-      messagesEl.appendChild(quick);
-
-      messages.forEach(function (m) {
-        if (m.role === 'user') {
-          renderUserMessage(m.content);
-        } else if (m.role === 'assistant') {
-          if (m.isCrisisLocal) {
-            renderCrisisTip();
-          } else if (m.reply || m.emotion || (m.steps && m.steps.length)) {
-            renderAssistantMessage(m);
-          } else if (m.content) {
-            renderPlainAssistant(m.content);
-          }
-        }
-      });
-    }
-    scrollToBottom();
+    messages.forEach(function (message) {
+      if (message.role === 'user') {
+        renderUserMessage(message.content);
+      } else if (message.isCrisisLocal || message.isCrisis) {
+        renderCrisisTip();
+      } else if (message.reply) {
+        renderAssistantMessage(message);
+      } else if (message.content) {
+        renderPlainAssistant(message.content);
+      }
+    });
+    if (scroll) scrollToBottom();
   }
 
   /* ------------------------------------------------------------
@@ -437,216 +354,215 @@
    * ------------------------------------------------------------ */
   function setSending(sending) {
     isSending = sending;
-    if (sendBtn) sendBtn.disabled = sending;
-    if (inputEl) {
-      inputEl.disabled = sending;
-      if (sending) {
-        inputEl.blur();
-      } else {
-        inputEl.focus();
-      }
-    }
+    sendBtn.disabled = sending;
+    sendBtn.textContent = sending ? '等待中…' : '发送 ↑';
   }
 
   function send(text) {
     if (isSending) return;
-    text = String(text || '').trim();
+    text = String(text || '').trim().slice(0, 1500);
     if (!text) return;
 
-    // 1. 前端高危词前置拦截（不发常规闲聊）
+    inputEl.value = '';
+    resizeInput();
+    resetConfirmation();
+
     if (storeCheckLocalCrisis(text)) {
       messages.push({ role: 'user', content: text });
       messages.push({ role: 'assistant', isCrisisLocal: true });
       storeSaveChatHistory(messages);
-      inputEl.value = '';
-      inputEl.style.height = 'auto';
-      renderAll();
-      storeOpenCrisisModal(text); // 弹出全站统一危机援助弹窗
+      renderAll(true);
+      storeOpenCrisisModal();
       return;
     }
 
-    // 2. 记录用户消息
     messages.push({ role: 'user', content: text });
     storeSaveChatHistory(messages);
-    inputEl.value = '';
-    inputEl.style.height = 'auto';
-    renderAll();
+    renderAll(true);
     setSending(true);
     renderLoading();
 
-    // 3. 构造发送给后端的 messages（仅 role + content，避免重复最后一条用户消息）
-    var payloadMessages = messages
-      .filter(function (m) { return m.role === 'user' || (m.role === 'assistant' && (m.reply || m.content)); })
-      .map(function (m) {
-        return { role: m.role, content: m.role === 'user' ? m.content : (m.reply || m.content) };
-      });
+    var payload = messages.filter(function (message, index) {
+      if (message.role === 'user') {
+        var next = messages[index + 1];
+        return !(next && (next.isCrisisLocal || next.isCrisis)) && !storeCheckLocalCrisis(message.content);
+      }
+      return !message.isCrisisLocal && !message.isCrisis && (message.reply || message.content);
+    }).slice(-10).map(function (message) {
+      return { role: message.role, content: String(message.reply || message.content || '').trim().slice(0, 1500) };
+    }).filter(function (message) { return message.content; });
 
-    callApi(payloadMessages, text);
+    callApi(payload, text);
   }
 
-  function callApi(payloadMessages, rawText) {
-    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timeoutId = setTimeout(function () { if (controller) controller.abort(); }, 20000);
-
-    var fetchOpts = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: payloadMessages })
-    };
-    if (controller) { fetchOpts.signal = controller.signal; }
-
-    fetch(API_URL, fetchOpts)
-      .then(function (res) {
-        if (!res.ok) { throw new Error('HTTP ' + res.status); }
-        return res.json();
-      })
-      .then(function (data) { handleSuccess(data, false); })
-      .catch(function (err) {
-        // 4. 离线/未配 Key 兜底：用内置模拟 JSON 完整演示渲染效果
-        handleSuccess(buildFallbackReply(rawText), true);
-      })
-      .finally(function () {
-        if (timeoutId) { clearTimeout(timeoutId); }
+  async function callApi(payloadMessages, rawText) {
+    var controller = new AbortController();
+    currentRequest = controller;
+    var timeout = setTimeout(function () { controller.abort(); }, 15000);
+    var data;
+    try {
+      var response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: payloadMessages }),
+        signal: controller.signal
       });
-  }
-
-  function handleSuccess(data, isFallback) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      data = await response.json();
+      if (data?.isCrisis !== true && (typeof data?.reply !== 'string' || !data.reply.trim())) {
+        throw new Error('Invalid reply');
+      }
+    } catch (error) {
+      data = { ...buildFallbackReply(rawText), source: 'demo' };
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (currentRequest !== controller) return;
+    currentRequest = null;
     removeLoading();
     setSending(false);
 
-    var msg = {
+    var message = {
       role: 'assistant',
-      isCrisis: !!data.isCrisis,
-      emotion: data.emotion || '情绪波动',
-      emotionLevel: data.emotionLevel || 3,
-      scene: data.scene || '校园日常',
-      steps: data.steps || [],
-      reply: data.reply || '我在，我在听。',
-      recommendedTool: data.recommendedTool || { type: 'none' },
-      dailyQuote: data.dailyQuote || '',
-      isFallback: isFallback
+      isCrisis: data.isCrisis === true,
+      emotion: data.emotion,
+      emotionLevel: data.emotionLevel,
+      scene: data.scene,
+      steps: Array.isArray(data.steps) ? data.steps : [],
+      reply: data.reply,
+      recommendedTool: data.recommendedTool,
+      dailyQuote: data.dailyQuote,
+      source: data.source
     };
-    messages.push(msg);
+    messages.push(message);
     storeSaveChatHistory(messages);
-    renderAll();
+    renderAll(document.activeElement !== inputEl);
+    if (message.isCrisis && !container.classList.contains('hidden')) storeOpenCrisisModal();
+  }
 
-    // 后端判定为危机 -> 弹出统一援助弹窗
-    if (msg.isCrisis) {
-      storeOpenCrisisModal(msg.reply);
-    }
+  function resizeInput() {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight + 2, 132) + 'px';
+  }
+
+  function resetConfirmation() {
+    clearTimeout(confirmTimer);
+    confirmTimer = null;
+    clearBtn.setAttribute('aria-pressed', 'false');
+    clearBtn.textContent = '清空对话';
   }
 
   /* ------------------------------------------------------------
    * 八、事件绑定与初始化
    * ------------------------------------------------------------ */
   function bindEvents() {
-    // 场景卡片 / 快捷倾诉（事件委托）
-    messagesEl.addEventListener('click', function (e) {
-      var sceneBtn = e.target.closest('[data-scene]');
-      if (sceneBtn) {
-        var t = sceneBtn.getAttribute('data-scene');
-        inputEl.value = t;
+    container.addEventListener('click', function (event) {
+      var scene = event.target.closest('[data-scene]');
+      if (scene) {
+        inputEl.value = scene.dataset.scene;
+        resizeInput();
         inputEl.focus();
         return;
       }
-      var toolBtn = e.target.closest('[data-goto="tools"]');
-      if (toolBtn) {
-        var toolType = toolBtn.getAttribute('data-tool-type');
-        if (window.ToolsModule) {
-          if (toolType === 'cbt' && typeof window.ToolsModule.focusCbt === 'function') {
-            window.ToolsModule.focusCbt();
-            return;
-          }
-          if (toolType === 'breathing' && typeof window.ToolsModule.focusBreathing === 'function') {
-            window.ToolsModule.focusBreathing();
-            return;
-          }
+      if (event.target.closest('[data-reopen-help]')) {
+        storeOpenCrisisModal();
+        return;
+      }
+      var tool = event.target.closest('[data-tool-type]');
+      if (tool) {
+        if (tool.dataset.toolType === 'cbt' && window.ToolsModule) {
+          window.ToolsModule.focusCbt();
+        } else if (window.ToolsModule) {
+          window.ToolsModule.focusBreathing();
+        } else {
+          storeSwitchTab('tools');
         }
-        storeSwitchTab('tools');
       }
     });
 
-    // 发送按钮
-    sendBtn.addEventListener('click', function () {
+    document.getElementById('mc-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!composing) send(inputEl.value);
+    });
+    inputEl.addEventListener('compositionstart', function () { composing = true; });
+    inputEl.addEventListener('compositionend', function () { composing = false; });
+    inputEl.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' || event.shiftKey || composing || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
       send(inputEl.value);
     });
+    inputEl.addEventListener('input', resizeInput);
 
-    // 回车发送 / Shift+Enter 换行
-    inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        send(inputEl.value);
+    clearBtn.addEventListener('click', function () {
+      if (!messages.length) return;
+      if (!confirmTimer) {
+        clearBtn.setAttribute('aria-pressed', 'true');
+        clearBtn.textContent = '确认清空';
+        confirmTimer = setTimeout(resetConfirmation, 5000);
+        return;
       }
-    });
-
-    // 输入框高度自适应
-    inputEl.addEventListener('input', function () {
-      inputEl.style.height = 'auto';
-      inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+      resetConfirmation();
+      var request = currentRequest;
+      currentRequest = null;
+      if (request) request.abort();
+      removeLoading();
+      setSending(false);
+      messages = [];
+      inputEl.value = '';
+      storeSaveChatHistory(messages);
+      renderAll();
+      resizeInput();
+      window.scrollTo(0, 0);
+      container.querySelector('.mc-hero h1').focus({ preventScroll: true });
     });
   }
 
   function init() {
     container = document.getElementById('tab-chat');
-    if (!container) {
-      // 主页面容器缺失时不报错（可能主框架尚未推送），仅静默退出
-      console.warn('[module-chat] 未找到 <section id="tab-chat">，模块未挂载。');
-      return;
-    }
-
-    injectStyles();
-    container.innerHTML = '';
-
-    // 布局骨架
+    if (!container) return;
     container.innerHTML =
-      '<div class="mc-wrap">' +
-        '<div id="mc-messages" style="display:flex; flex-direction:column; gap:12px; padding-bottom:8px;"></div>' +
-        '<div class="mc-input-bar">' +
-          '<div class="mc-wrap" style="padding:0; display:flex; gap:10px; align-items:flex-end;">' +
-            '<textarea id="mc-input" class="mc-input" rows="1" placeholder="把此刻的感受说出来吧…（Enter 发送，Shift+Enter 换行）"></textarea>' +
-            '<button type="button" id="mc-send" class="mc-send-btn">发送</button>' +
-          '</div>' +
-          '<div class="mc-wrap" style="padding:4px 0 0; text-align:right;">' +
-            '<button type="button" id="mc-clear" class="mc-clear-btn">清空当前对话</button>' +
-          '</div>' +
+      '<div class="mc-hero">' +
+        '<div class="mc-hero-copy"><p class="mc-hero-kicker">AI 情绪陪伴</p>' +
+          '<h1 tabindex="-1">今天，你还好吗？</h1>' +
+          '<p>期末复习、宿舍相处，或是说不清的心情。你可以从眼前这件事说起。</p></div>' +
+        '<div class="mc-hero-photo"><img src="assets/campus-lakeside.webp" width="1440" height="810" alt="阳光洒过校园湖边的树荫小路" fetchpriority="high"></div>' +
+      '</div>' +
+      '<div class="mc-layout mc-home-body">' +
+        '<div class="mc-chat-card">' +
+          '<div class="mc-welcome"><h2>从一个话题聊起</h2>' +
+            '<p class="mc-card-intro">选一个常见场景，或写下此刻的感受。</p>' +
+            '<div class="mc-scene-grid">' + sceneButtons() + '</div></div>' +
+          '<header class="mc-thread-head" hidden><h1>AI 陪伴</h1></header>' +
+          '<div id="mc-messages" class="mc-messages" role="log" aria-label="对话消息" hidden></div>' +
+          '<form id="mc-form" class="mc-input-bar">' +
+            '<div class="mc-form-row">' +
+              '<textarea id="mc-input" class="mc-chat-input" rows="1" maxlength="1500" enterkeyhint="send" aria-label="写下此刻的感受" placeholder="写下此刻的感受…"></textarea>' +
+              '<button type="submit" id="mc-send" class="mc-send-btn">发送 ↑</button>' +
+            '</div>' +
+            '<div class="mc-input-meta"><p>发送的对话可能由 DeepSeek 处理，请避免填写身份信息。</p>' +
+              '<button type="button" id="mc-clear" class="mc-clear-btn" aria-pressed="false" hidden>清空对话</button>' +
+            '</div>' +
+          '</form>' +
+          '<div id="mc-composer-end" aria-hidden="true"></div>' +
         '</div>' +
+        '<aside class="mc-side-card" aria-label="其他情绪支持方式">' +
+          '<h2>照顾自己的其他方式</h2>' +
+          '<button type="button" class="mc-side-action" data-tab="diary"><span class="mc-scene-icon" aria-hidden="true">✎</span>' +
+            '<span><strong>记录今天的心情</strong><small>情绪打卡与日记</small></span><span aria-hidden="true">↗</span></button>' +
+          '<button type="button" class="mc-side-action" data-tool-type="breathing"><span class="mc-scene-icon" aria-hidden="true">◌</span>' +
+            '<span><strong>做一轮呼吸练习</strong><small>跟随 4-7-8 节奏</small></span><span aria-hidden="true">↗</span></button>' +
+        '</aside>' +
       '</div>';
 
     messagesEl = document.getElementById('mc-messages');
     inputEl = document.getElementById('mc-input');
     sendBtn = document.getElementById('mc-send');
+    clearBtn = document.getElementById('mc-clear');
 
-    var clearBtn = document.getElementById('mc-clear');
-    var clearConfirmTimer = null;
-    clearBtn.addEventListener('click', function () {
-      if (!messages.length) return;
-      if (clearBtn.getAttribute('data-confirm') !== '1') {
-        clearBtn.setAttribute('data-confirm', '1');
-        clearBtn.textContent = '再次点击确认清空';
-        clearBtn.style.color = COLOR.crisis;
-        clearConfirmTimer = setTimeout(function () {
-          clearBtn.removeAttribute('data-confirm');
-          clearBtn.textContent = '清空当前对话';
-          clearBtn.style.color = '';
-        }, 3000);
-        return;
-      }
-      if (clearConfirmTimer) { clearTimeout(clearConfirmTimer); clearConfirmTimer = null; }
-      clearBtn.removeAttribute('data-confirm');
-      clearBtn.textContent = '清空当前对话';
-      clearBtn.style.color = '';
-      messages = [];
-      storeSaveChatHistory(messages);
-      renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    var history = storeGetChatHistory().filter(function (message) {
+      return message && (message.role === 'user' || message.role === 'assistant');
     });
-
-    // 恢复历史对话；若只有初始欢迎语（尚无任何用户消息），则展示本模块自己的欢迎区
-    var history = storeGetChatHistory();
-    if (Array.isArray(history) && history.length) {
-      var hasUserMsg = history.some(function (m) { return m && m.role === 'user'; });
-      messages = hasUserMsg ? history : [];
-    }
+    if (history.some(function (message) { return message.role === 'user'; })) messages = history;
 
     bindEvents();
     renderAll();
