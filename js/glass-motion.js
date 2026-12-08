@@ -170,4 +170,5 @@
   document.documentElement.addEventListener('pointerleave', releaseLight, { passive: true });
   document.addEventListener('click', press, { capture: true });
   refreshNavigation(false);
+  document.fonts?.ready.then(() => refreshNavigation(false));
 })();

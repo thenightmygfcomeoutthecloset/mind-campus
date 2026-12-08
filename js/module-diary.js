@@ -447,7 +447,7 @@
       '<div class="mt-2 flex items-center gap-2">' +
         '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium" style="background:' + m.soft + ';color:' + m.color + '">' + m.emoji + ' ' + m.key + ' · ' + escapeHtml(e.score) + '分</span>' +
       '</div>' +
-      (e.note ? '<p class="mt-3 text-sm text-stone-600 leading-6">' + escapeHtml(e.note) + '</p>' : '') +
+      (e.note ? '<p class="reading-copy mt-3 text-stone-600">' + escapeHtml(e.note) + '</p>' : '') +
       (tags ? '<div class="mt-3 flex flex-wrap gap-2">' + tags + '</div>' : '') +
       (e.aiQuote ? '<p class="mt-3 text-xs text-stone-400 italic">“' + escapeHtml(e.aiQuote) + '”</p>' : '') +
       '</div>';
@@ -492,7 +492,7 @@
             '</span>' +
           '</div>' +
           '<div class="mt-5 text-center">' +
-            '<p class="text-[15px] leading-7 text-stone-600 italic" style="font-family:Georgia,serif;">“' + escapeHtml(quote) + '”</p>' +
+            '<p class="reading-copy text-stone-600">“' + escapeHtml(quote) + '”</p>' +
           '</div>' +
           (tags ? '<div class="mc-pc-note mt-4 flex flex-wrap justify-center gap-2">' + tags + '</div>' : '') +
           '<div class="mc-pc-note mt-4 rounded-xl p-4 text-sm text-stone-600 leading-6" style="background:#eaeefa;">' +
