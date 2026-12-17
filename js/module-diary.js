@@ -167,42 +167,10 @@
   };
   var chartInstance = null;
 
-  /* ==================== 样式注入 ==================== */
-  function injectStyles() {
-    if (document.getElementById('mc-diary-style')) return;
-    var css = [
-      '.mc-range{ -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:9999px; background:linear-gradient(90deg,var(--md-sys-color-primary) var(--val,40%),var(--md-sys-color-secondary-container) var(--val,40%)); outline:none; }',
-      '.mc-range::-webkit-slider-thumb{ -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:var(--md-sys-color-primary); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.18); cursor:pointer; }',
-      '.mc-range::-moz-range-thumb{ width:22px; height:22px; border-radius:50%; background:var(--md-sys-color-primary); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.18); cursor:pointer; }',
-      '.mc-mood-btn{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border:2px solid transparent; }',
-      '.mc-mood-emoji{ font-size:26px; line-height:1; }',
-      '.mc-mood-name{ font-size:13px; }',
-      '.mc-mood-score{ font-size:11px; }',
-      '.mc-cal-tile{ aspect-ratio:1; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s ease; }',
-      '.mc-cal-tile:hover{ transform:translateY(-2px); }',
-      '.mc-cal-tile.selected{ outline:2px solid var(--md-sys-color-primary); outline-offset:2px; }',
-      '.mc-cal-day{ font-size:12px; font-weight:600; }',
-      '.mc-cal-emoji{ font-size:18px; line-height:1.2; }',
-      '.mc-diary-input{ width:100%; padding:10px 12px; font-size:16px; resize:vertical; }',
-      '.mc-btn{ display:inline-block; padding:12px 24px; border-radius:12px; color:#fff; font-size:14px; font-weight:500; background:#4A7C6F; box-shadow:0 1px 3px rgba(0,0,0,.12); cursor:pointer; border:none; transition:opacity .15s ease, transform .15s ease; }',
-      '.mc-postcard{ width:100%; max-width:340px; margin:0 auto; border-radius:20px; background:#fff; overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.08); }',
-      '.mc-postcard.hide-note .mc-pc-note{ display:none; }',
-      '@keyframes mcFade{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }',
-      '.mc-fade{ animation:mcFade .3s ease; }',
-      '.mc-toast{ position:fixed; left:50%; bottom:32px; transform:translateX(-50%) translateY(20px); background:var(--md-sys-color-inverse-surface); color:var(--md-sys-color-inverse-on-surface); max-width:calc(100vw - 28px); width:max-content; padding:10px 18px; border-radius:9999px; font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.18); opacity:0; transition:all .3s ease; z-index:9999; pointer-events:none; }',
-      '.mc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }',
-      '@media(max-width:767px){.mc-toast{bottom:calc(var(--mobile-nav) + 9px)}}'
-    ].join('\n');
-    var style = document.createElement('style');
-    style.id = 'mc-diary-style';
-    style.textContent = css;
-    document.head.appendChild(style);
-  }
-
   /* ==================== 布局构建 ==================== */
   function buildLayout() {
     var moodButtons = MOODS.map(function (m) {
-      return '<button type="button" class="mc-mood-btn" data-mood="' + m.key + '" style="--mc-c:' + m.color + ';--mc-soft:' + m.soft + '">' +
+      return '<button type="button" class="mc-mood-btn" data-mood="' + m.key + '">' +
         '<span class="mc-mood-emoji">' + m.emoji + '</span>' +
         '<span class="mc-mood-name">' + m.key + '</span>' +
         '<span class="mc-mood-score">' + m.score + '分</span>' +
@@ -218,11 +186,11 @@
 
         /* 页头 */
         '<header class="section-intro"><h1>情绪日记</h1>' +
-          '<p>记录今天的心情，回看近期变化。日记只保存在当前浏览器。</p></header>' +
+          '<p>回看近期的心情变化。日记仅保存在当前浏览器。</p></header>' +
 
         /* 模块 A：今日情绪打卡 */
         '<section class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6">' +
-          '<header class="flex items-center gap-2 mb-4"><span class="text-lg">🌱</span><h3 class="font-semibold text-stone-700">今日情绪打卡</h3></header>' +
+          '<header class="flex items-center gap-2 mb-4"><svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg><h3 class="font-semibold text-stone-700">今日情绪打卡</h3></header>' +
           '<div class="grid md:grid-cols-2 gap-6">' +
             '<div>' +
               '<label class="block text-sm text-stone-500 mb-3">今天的心情更接近哪一种？</label>' +
@@ -230,7 +198,7 @@
               '<div class="mt-5">' +
                 '<div class="flex items-center justify-between mb-2">' +
                   '<label for="diary-score-slider" class="text-sm text-stone-600">今天的整体状态</label>' +
-                  '<span class="text-sm font-semibold" style="color:var(--md-sys-color-primary)"><span id="diary-score-text">4</span> / 5</span>' +
+                  '<span class="text-sm font-semibold" style="color:var(--blue)"><span id="diary-score-text">4</span> / 5</span>' +
                 '</div>' +
                 '<input id="diary-score-slider" type="range" min="1" max="5" step="1" value="4" class="mc-range" style="--val:75%">' +
                 '<div class="flex justify-between text-xs text-stone-300 mt-1"><span>很不好</span><span>很好</span></div>' +
@@ -250,7 +218,7 @@
         /* 模块 B：趋势图 + 月历 */
         '<div class="grid lg:grid-cols-2 gap-6">' +
           '<section class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6">' +
-            '<header class="flex items-center gap-2 mb-4"><span class="text-lg">📈</span><h3 class="font-semibold text-stone-700">近 7 天情绪趋势</h3></header>' +
+            '<header class="flex items-center gap-2 mb-4"><svg class="icon" aria-hidden="true"><use href="#icon-trend"/></svg><h3 class="font-semibold text-stone-700">近 7 天情绪趋势</h3></header>' +
             '<p class="mb-3 text-xs text-stone-500">带 * 的日期为示例记录。</p>' +
             '<div class="relative" style="height:230px">' +
               '<canvas id="diary-trend-chart" role="img" aria-label="最近七天的情绪评分"></canvas>' +
@@ -258,7 +226,7 @@
             '</div>' +
           '</section>' +
           '<section class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6">' +
-            '<header class="flex items-center gap-2 mb-4"><span class="text-lg">🗓️</span><h3 class="font-semibold text-stone-700">近 14 天情绪记录</h3></header>' +
+            '<header class="flex items-center gap-2 mb-4"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg><h3 class="font-semibold text-stone-700">近 14 天情绪记录</h3></header>' +
             '<p class="mb-3 text-xs text-stone-500">虚线标记示例记录。</p>' +
             '<div id="diary-calendar" class="grid grid-cols-7 gap-2"></div>' +
             '<div id="diary-cal-detail" aria-live="polite" class="mt-4 rounded-xl bg-stone-50 p-4"></div>' +
@@ -268,7 +236,7 @@
         /* 模块 C：情绪明信片 */
         '<section class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6">' +
           '<header class="flex items-center justify-between flex-wrap gap-3 mb-4">' +
-            '<div class="flex items-center gap-2"><span class="text-lg">💌</span><h3 class="font-semibold text-stone-700">今日情绪明信片</h3></div>' +
+            '<div class="flex items-center gap-2"><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg><h3 class="font-semibold text-stone-700">今日情绪明信片</h3></div>' +
             '<label class="flex items-center gap-2 text-xs text-stone-400 cursor-pointer select-none">' +
               '<input id="diary-privacy-toggle" type="checkbox" checked>' +
               '<span id="diary-privacy-hint">隐藏随笔和标签</span>' +
@@ -277,8 +245,8 @@
           '<div class="grid md:grid-cols-2 gap-6 items-center">' +
             '<div id="diary-postcard-wrap" class="flex justify-center"></div>' +
             '<div class="space-y-3">' +
-              '<p class="text-sm text-stone-600 leading-6">保存为 PNG。导出内容与左侧预览一致。</p>' +
-              '<button id="diary-export-btn" type="button" class="mc-btn w-full">📥 保存情绪明信片图片</button>' +
+              '<p class="text-sm text-stone-600 leading-6">导出为 PNG 图片，内容与预览一致。</p>' +
+              '<button id="diary-export-btn" type="button" class="mc-btn w-full">保存情绪明信片</button>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -325,8 +293,8 @@
 
     var ctx = canvas.getContext('2d');
     var gradient = ctx.createLinearGradient(0, 0, 0, 260);
-    gradient.addColorStop(0, 'rgba(59,83,163,0.24)');
-    gradient.addColorStop(1, 'rgba(59,83,163,0.02)');
+    gradient.addColorStop(0, 'rgba(0,105,215,0.18)');
+    gradient.addColorStop(1, 'rgba(0,105,215,0.01)');
 
     chartInstance = new Chart(canvas, {
       type: 'line',
@@ -334,7 +302,7 @@
         labels: labels,
         datasets: [{
           data: data,
-          borderColor: '#3b53a3',
+          borderColor: '#0063c6',
           backgroundColor: gradient,
           borderWidth: 2.5,
           fill: true,
@@ -373,12 +341,12 @@
         scales: {
           y: {
             min: 1, max: 5,
-            ticks: { stepSize: 1, color: '#59647b', font: { size: 11 } },
+            ticks: { stepSize: 1, color: '#59647b', font: { size: 12, family: getComputedStyle(canvas).fontFamily } },
             grid: { color: '#dce2f1' },
             border: { display: false }
           },
           x: {
-            ticks: { color: '#59647b', font: { size: 11 } },
+            ticks: { color: '#59647b', font: { size: 12, family: getComputedStyle(canvas).fontFamily } },
             grid: { display: false },
             border: { display: false }
           }
@@ -410,7 +378,7 @@
       var bg = '#eef1fa', color = '#59647b', emoji = '·';
       if (e) { var m = moodByKey(e.mood); bg = m.soft; color = m.color; emoji = m.emoji; }
       var sel = item.date === state.selectedDate ? ' selected' : '';
-      var todayRing = item.isToday ? ' box-shadow:inset 0 0 0 1px var(--md-sys-color-primary);' : '';
+      var todayRing = item.isToday ? ' box-shadow:inset 0 0 0 1px var(--blue);' : '';
       return '<button type="button" class="mc-cal-tile' + sel + '" data-date="' + item.date +
         '" data-demo="' + isDemo(e) + '" aria-label="' + dateCN(item.date) + (isDemo(e) ? '，示例' : '') +
         '" aria-pressed="' + (item.date === state.selectedDate) + '" style="background:' + bg + ';color:' + color + ';' + todayRing + '">' +
@@ -442,7 +410,7 @@
       ? e.tags.map(function (t) { return '<span class="mc-tag-chip selected" style="pointer-events:none;">' + escapeHtml(t) + '</span>'; }).join('')
       : '';
 
-    box.innerHTML = '<div class="mc-fade">' +
+    box.innerHTML = '<div>' +
       '<div class="text-sm text-stone-500">' + dateCN(e.date) + (isDemo(e) ? ' · 示例记录' : '') + '</div>' +
       '<div class="mt-2 flex items-center gap-2">' +
         '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium" style="background:' + m.soft + ';color:' + m.color + '">' + m.emoji + ' ' + m.key + ' · ' + escapeHtml(e.score) + '分</span>' +
@@ -685,7 +653,6 @@
   function init() {
     var root = document.getElementById('tab-diary');
     if (!root) return;
-    injectStyles();
     root.innerHTML = buildLayout();
     var current = getEntries().find(function (entry) { return entry.date === state.selectedDate && !isDemo(entry); });
     if (current) {
@@ -706,6 +673,7 @@
   window.addEventListener('diaryUpdated', refreshData);
   window.addEventListener('load', renderTrendChart);
   window.addEventListener('tabChanged', function () {
+    document.getElementById('mc-toast')?.classList.remove('show');
     var panel = document.getElementById('tab-diary');
     if (panel && !panel.classList.contains('hidden')) renderTrendChart();
   });

@@ -19,15 +19,15 @@
 
   /* ------------------------------------------------------------------ 设计令牌 */
   const BRAND = {
-    primary: 'var(--md-sys-color-primary)',
-    onPrimaryContainer: 'var(--md-sys-color-on-primary-container)',
-    primaryContainer: 'var(--md-sys-color-primary-container)',
-    outline: 'var(--md-sys-color-outline-variant)',
-    tertiaryContainer: 'var(--md-sys-color-tertiary-container)',
-    onTertiaryContainer: 'var(--md-sys-color-on-tertiary-container)',
-    error: 'var(--md-sys-color-on-error-container)',
-    ink: 'var(--md-sys-color-on-surface)',
-    sub: 'var(--md-sys-color-on-surface-variant)'
+    primary: 'var(--blue)',
+    onPrimaryContainer: 'var(--blue-ink)',
+    primaryContainer: 'var(--blue-fill)',
+    outline: 'var(--line)',
+    tertiaryContainer: 'var(--secondary-fill)',
+    onTertiaryContainer: 'var(--secondary-ink)',
+    error: 'var(--red)',
+    ink: 'var(--ink)',
+    sub: 'var(--sub)'
   };
 
   const CBT_STORAGE_KEY = 'mind_campus_v1_tools_cbt';
@@ -58,8 +58,8 @@
     }
     const danger = type === 'danger';
     node.textContent = msg;
-    node.style.background = danger ? 'var(--md-sys-color-error-container)' : 'var(--md-sys-color-inverse-surface)';
-    node.style.color = danger ? BRAND.error : 'var(--md-sys-color-inverse-on-surface)';
+    node.style.background = danger ? 'var(--red-fill)' : 'var(--ink)';
+    node.style.color = danger ? BRAND.error : 'var(--surface)';
     node.style.border = danger ? '1px solid rgba(217,83,79,.35)' : '1px solid transparent';
     node.style.opacity = '1';
     node.style.transform = 'translate(-50%, 0)';
@@ -134,23 +134,10 @@
   };
 
   /* ---------------------------------------------------------------- 卡片外壳复用 */
-  function cardHeader(icon, title, desc, badgeText) {
-    return (
-      '<header class="flex items-start justify-between gap-3">' +
-      '<div class="min-w-0">' +
-      '<h3 class="text-base font-semibold tracking-wide" style="color:' + BRAND.ink + '">' +
-      icon + ' ' + esc(title) +
-      '</h3>' +
-      (desc
-        ? '<p class="mt-1 text-xs leading-relaxed" style="color:' + BRAND.sub + '">' + esc(desc) + '</p>'
-        : '') +
-      '</div>' +
-      (badgeText
-        ? '<span class="shrink-0 rounded-full px-2 py-1 text-[11px]" style="background:' +
-          BRAND.tertiaryContainer + ';color:' + BRAND.onTertiaryContainer + '">' + esc(badgeText) + '</span>'
-        : '') +
-      '</header>'
-    );
+  function cardHeader(icon, title, description) {
+    return '<header><h3><svg class="icon" aria-hidden="true"><use href="#icon-' + icon + '"/></svg>' +
+      esc(title) + '</h3><p class="mt-2 supporting-copy" style="color:' + BRAND.sub + '">' +
+      esc(description) + '</p></header>';
   }
 
   /* =========================================================================
@@ -166,25 +153,25 @@
 
     const el = h(
       '<article data-tool-card="breathing" class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col transition-shadow duration-300">' +
-      cardHeader('🌿', '4-7-8 呼吸引导训练', '吸 4 秒 · 屏 7 秒 · 呼 8 秒，一轮约 19 秒；按舒适的节奏练习', '放松练习') +
+      cardHeader('wind', '4-7-8 呼吸练习', '吸气 4 秒，屏息 7 秒，呼气 8 秒。量力而行。') +
 
-      '<div class="relative mt-3 flex flex-1 items-center justify-center overflow-hidden" style="min-height:300px">' +
+      '<div class="relative mt-3 flex flex-1 items-center justify-center overflow-hidden" style="min-height:280px">' +
       // 外层柔光晕
       '<div data-halo class="absolute rounded-full" style="width:min(236px,100%);aspect-ratio:1;' +
       'background:radial-gradient(circle,rgba(93,127,223,.33) 0%,rgba(74,124,111,0) 70%);' +
       'opacity:.35;transform:scale(.62);will-change:transform,opacity;"></div>' +
       // 主体呼吸圆环
       '<div data-ring class="absolute rounded-full" style="width:min(236px,100%);aspect-ratio:1;' +
-      'background:radial-gradient(circle at 32% 20%, #fff 0%, #dbeaff 24%, #b7c9fb 58%, #91a9ec 85%, #d6e1ff 100%);' +
+      'background:radial-gradient(circle at 35% 22%, #fff, #d9f6fd 25%, #99d6fb 65%, #68b1ee 90%, #bfe4ff);' +
       'box-shadow:0 18px 46px rgba(53,75,156,.22), inset 0 2px 13px rgba(255,255,255,.86), inset -5px -8px 20px rgba(59,83,163,.26);' +
       'transform:scale(.62);will-change:transform;"></div>' +
       // 中央文案
       '<div class="relative z-10 select-none text-center px-3">' +
-      '<p data-phase class="text-[13px] tracking-wide" style="color:' + BRAND.ink + '">准备好后，点击开始</p>' +
-      '<p data-count class="mt-2 font-semibold leading-none tabular-nums" style="font-size:42px;color:' + BRAND.ink + '">–</p>' +
+      '<p data-phase class="text-[13px]" style="color:' + BRAND.ink + '">准备好后，点击开始</p>' +
+      '<p data-count class="mt-2 metric-value" style="color:' + BRAND.ink + '">–</p>' +
       '</div></div>' +
 
-      '<p data-hint class="mt-1 text-center text-[11px] leading-relaxed" style="color:' +
+      '<p data-hint class="mt-1 text-center supporting-copy" style="color:' +
       BRAND.sub + '">跟随圆环的放大与缩小，让呼吸慢慢变长</p>' +
 
       '<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">' +
@@ -354,13 +341,13 @@
   function buildCbtCard() {
     const el = h(
       '<article data-tool-card="cbt" class="bg-white rounded-2xl shadow-sm border border-stone-100 p-5 sm:p-6 flex flex-col transition-shadow duration-300">' +
-      cardHeader('🪞', 'CBT 思维转念练习', '把"我很差劲"拆开看：发生了什么 → 落入哪个思维陷阱 → 换个温柔客观的说法', '认知重构') +
+      cardHeader('reframe', 'CBT 思维转念练习', '写下眼前的事和你的想法，试着换个角度看。') +
 
       '<div data-steps class="mt-4 space-y-4">' +
       // 第 1 步
-      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
+      '<div>' +
       '<div class="flex items-center gap-2">' +
-      '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
+      '<span class="flex h-5 w-5 items-center justify-center rounded-full supporting-copy font-semibold text-white" style="background:' +
       BRAND.primary + '">1</span>' +
       '<label for="tools-cbt-before" class="text-[13px] font-medium" style="color:' + BRAND.ink + '">发生了什么，以及脑海里的那句话</label>' +
       '</div>' +
@@ -369,20 +356,20 @@
       '</div>' +
 
       // 第 2 步
-      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
+      '<div>' +
       '<div class="flex items-center gap-2">' +
-      '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
+      '<span class="flex h-5 w-5 items-center justify-center rounded-full supporting-copy font-semibold text-white" style="background:' +
       BRAND.primary + '">2</span>' +
-      '<label class="text-[13px] font-medium" style="color:' + BRAND.ink + '">这句话里藏着哪种思维陷阱？<span class="ml-1 text-[11px]" style="color:' +
+      '<label class="text-[13px] font-medium" style="color:' + BRAND.ink + '">这句话里藏着哪种思维陷阱？<span class="ml-1 supporting-copy" style="color:' +
       BRAND.sub + '">可多选</span></label>' +
       '</div>' +
       '<div data-biases class="mt-2 flex flex-wrap gap-2"></div>' +
       '</div>' +
 
       // 第 3 步
-      '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid ' + BRAND.outline + '">' +
+      '<div>' +
       '<div class="flex items-center gap-2">' +
-      '<span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' +
+      '<span class="flex h-5 w-5 items-center justify-center rounded-full supporting-copy font-semibold text-white" style="background:' +
       BRAND.primary + '">3</span>' +
       '<label for="tools-cbt-after" class="text-[13px] font-medium" style="color:' + BRAND.ink + '">换个更客观、更温柔的说法</label>' +
       '</div>' +
@@ -394,19 +381,19 @@
       '<div class="mt-4 flex flex-wrap items-center gap-2">' +
       '<button data-finish class="tools-primary">完成转念</button>' +
       '<button data-clear class="tools-outlined">重新开始</button>' +
-      '<span class="text-[11px]" style="color:' + BRAND.sub + '">练习只保存在你自己的设备上</span>' +
+      '<span class="supporting-copy" style="color:' + BRAND.sub + '">练习只保存在你自己的设备上</span>' +
       '</div>' +
 
       // 结果区
       '<div data-result class="mt-4 hidden rounded-2xl p-4" style="background:' + BRAND.tertiaryContainer + '">' +
       '<div class="space-y-2">' +
       '<div class="rounded-xl bg-white/70 p-3">' +
-      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.onTertiaryContainer + '">旧想法</p>' +
+      '<p class="supporting-copy tracking-wide" style="color:' + BRAND.onTertiaryContainer + '">旧想法</p>' +
       '<p data-r-old class="mt-1 text-[13px] leading-relaxed line-through" style="color:#59647b"></p>' +
       '</div>' +
       '<p class="text-center text-sm" style="color:' + BRAND.primary + '">↓　换一个角度</p>' +
       '<div class="rounded-xl bg-white p-3 shadow-sm">' +
-      '<p class="text-[11px] tracking-wide" style="color:' + BRAND.primary + '">新视角</p>' +
+      '<p class="supporting-copy tracking-wide" style="color:' + BRAND.primary + '">新视角</p>' +
       '<p data-r-new class="mt-1 text-[13px] font-medium leading-relaxed" style="color:' + BRAND.ink + '"></p>' +
       '<div data-r-tags class="mt-2 flex flex-wrap gap-1.5"></div>' +
       '</div>' +
@@ -415,7 +402,7 @@
       '<button data-copy class="tools-outlined">复制转念卡片</button>' +
       '<button data-save class="tools-outlined">保存到本机</button>' +
       '</div>' +
-      '<p class="mt-2 text-[11px] leading-relaxed" style="color:' + BRAND.onTertiaryContainer + '">转念不是强迫自己乐观，而是把"绝对化的结论"换成"更接近事实的描述"。</p>' +
+      '<p class="mt-2 supporting-copy" style="color:' + BRAND.onTertiaryContainer + '">转念不是强迫自己乐观，而是把"绝对化的结论"换成"更接近事实的描述"。</p>' +
       '</div>' +
       '</article>'
     );
@@ -497,7 +484,7 @@
         rOld.textContent = thought;
         rNew.textContent = reframe;
         rTags.innerHTML = result.biases.map(function (tag) {
-          return '<span class="rounded-full px-2 py-0.5 text-[11px]" style="background:' + BRAND.primaryContainer +
+          return '<span class="rounded-full px-2 py-0.5 supporting-copy" style="background:' + BRAND.primaryContainer +
             ';color:' + BRAND.onPrimaryContainer + '">' + esc(tag) + '</span>';
         }).join('');
       }
@@ -654,17 +641,17 @@
       '<div class="relative w-full overflow-hidden">' +
       '<div class="flex items-start justify-between gap-4 border-b border-stone-100 px-5 py-4">' +
       '<div class="min-w-0">' +
-      '<p data-tag class="mb-1 inline-block rounded-full px-2 py-0.5 text-[11px]" style="background:' +
+      '<p data-tag class="mb-1 inline-block rounded-full px-2 py-0.5 supporting-copy" style="background:' +
       BRAND.tertiaryContainer + ';color:' + BRAND.onTertiaryContainer + '"></p>' +
       '<h3 id="tools-article-title" data-title class="text-base font-semibold leading-snug" style="color:' + BRAND.ink + '"></h3>' +
       '</div>' +
       '<button type="button" data-close autofocus class="dialog-close shrink-0 grid place-items-center" aria-label="关闭">' +
       '<span class="block text-lg leading-none">✕</span></button>' +
       '</div>' +
-      '<div data-body class="max-h-[62vh] overflow-y-auto px-5 py-4 text-[13px] leading-[1.9]" style="color:#454e63"></div>' +
+      '<div data-body class="max-h-[62vh] overflow-y-auto px-5 py-4 reading-copy" style="color:#454e63"></div>' +
       '<div class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 px-5 py-3">' +
-      '<p class="text-[11px]" style="color:' + BRAND.sub + '">内容为心理科普，不构成诊断或治疗建议</p>' +
-      '<div class="flex gap-2">' +
+      '<p class="supporting-copy" style="color:' + BRAND.sub + '">内容为心理科普，不构成诊断或治疗建议</p>' +
+      '<div class="flex flex-wrap items-center gap-2">' +
       '<a href="tel:12355" class="rounded-full border px-3 py-1.5 text-[12px] no-underline" style="border-color:' +
       BRAND.outline + ';color:' + BRAND.primary + '">需要人陪？拨打 12355</a>' +
       '<button data-ok class="tools-primary">我知道了</button>' +
@@ -716,10 +703,10 @@
         '<span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg" style="background:' +
         BRAND.primaryContainer + '">' + a.icon + '</span>' +
         '<div class="min-w-0">' +
-        '<p class="text-[11px] tracking-wide" style="color:' + BRAND.primary + '">1 分钟微科普 · ' + esc(a.tag) + '</p>' +
+        '<p class="supporting-copy tracking-wide" style="color:' + BRAND.primary + '">1 分钟微科普 · ' + esc(a.tag) + '</p>' +
         '<h4 class="mt-1 text-[14px] font-semibold leading-snug" style="color:' + BRAND.ink + '">' + esc(a.title) + '</h4>' +
         '</div></div>' +
-        '<p class="mt-2 text-[12px] leading-relaxed" style="color:' + BRAND.sub + '">' + esc(a.summary) + '</p>' +
+        '<p class="mt-2 supporting-copy" style="color:' + BRAND.sub + '">' + esc(a.summary) + '</p>' +
         '<p class="mt-3 text-[12px] font-medium" style="color:' + BRAND.primary + '">展开阅读 <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span></p>' +
         '</button>'
       );
@@ -731,24 +718,24 @@
     const helpCard = h(
       '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
-      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🏮 校内外专业援助通道</h3>' +
-      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.tertiaryContainer + ';color:' +
+      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '"><svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg>校内外专业援助通道</h3>' +
+      '<span class="rounded-full px-2.5 py-1 supporting-copy" style="background:' + BRAND.tertiaryContainer + ';color:' +
       BRAND.onTertiaryContainer + '">遇到持续困扰时，主动求助是勇敢的表现</span>' +
       '</div>' +
       '<div data-list class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"></div>' +
-      '<p class="mt-3 text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">如果你或身边的人正处在紧急危险中，请优先联系身边可信任的人、校方值守人员或直接拨打 110 / 120。</p>' +
+      '<p class="mt-3 supporting-copy" style="color:' + BRAND.sub + '">如果你或身边的人正处在紧急危险中，请优先联系身边可信任的人、校方值守人员或直接拨打 110 / 120。</p>' +
       '</div>'
     );
 
     const list = helpCard.querySelector('[data-list]');
     HOTLINES.forEach(function (item) {
       const row = h(
-        '<div class="rounded-xl p-3" style="background:var(--md-sys-color-surface-container-low);border:1px solid #EFEFEC">' +
+        '<div class="rounded-xl p-3" style="background:var(--inset);border:1px solid #EFEFEC">' +
         '<div class="flex items-start gap-2.5">' +
         '<span class="text-base leading-none">' + item.icon + '</span>' +
         '<div class="min-w-0 flex-1">' +
         '<p class="text-[13px] font-medium" style="color:' + BRAND.ink + '">' + esc(item.name) + '</p>' +
-        '<p class="mt-1 text-[11.5px] leading-relaxed" style="color:' + BRAND.sub + '">' + esc(item.desc) + '</p>' +
+        '<p class="mt-1 supporting-copy" style="color:' + BRAND.sub + '">' + esc(item.desc) + '</p>' +
         '</div></div>' +
         (item.href
           ? '<a href="' + item.href + '" class="mt-2.5 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] no-underline transition-colors" ' +
@@ -817,7 +804,7 @@
     wrap.appendChild(
       h(
         '<div class="rounded-2xl p-4" style="background:' + BRAND.primaryContainer + ';border:1px solid ' + BRAND.outline + '">' +
-        '<p class="text-[12px] leading-relaxed" style="color:' + BRAND.onPrimaryContainer + '">' +
+        '<p class="supporting-copy" style="color:' + BRAND.onPrimaryContainer + '">' +
         '<strong>课程演示数据</strong> · 数字、图表与建议均为虚构示例。' +
         '个人日记、对话和练习不会汇入此看板。' +
         '</p></div>'
@@ -830,10 +817,10 @@
       metricGrid.appendChild(
         h(
           '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-4 shadow-sm">' +
-          '<p class="text-[11.5px] leading-relaxed" style="color:' + BRAND.sub + '">' + esc(m.label) + '</p>' +
-          '<p class="mt-2 font-semibold leading-none tabular-nums" style="color:' + BRAND.ink + ';font-size:26px">' +
+          '<p class="supporting-copy" style="color:' + BRAND.sub + '">' + esc(m.label) + '</p>' +
+          '<p class="mt-2 metric-value" style="color:' + BRAND.ink + '">' +
           esc(m.value) + '<span class="ml-1 text-[12px] font-normal" style="color:' + BRAND.sub + '">' + esc(m.unit) + '</span></p>' +
-          '<p class="mt-2 text-[11px]" style="color:' + BRAND.primary + '">' + esc(m.note) + '</p>' +
+          '<p class="mt-2 supporting-copy" style="color:' + BRAND.primary + '">' + esc(m.note) + '</p>' +
           '</div>'
         )
       );
@@ -844,8 +831,8 @@
     const chartCard = h(
       '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
-      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">📊 本学期校园压力来源分布</h3>' +
-      '<span class="text-[11px]" style="color:' + BRAND.sub + '">模拟统计</span>' +
+      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '"><svg class="icon" aria-hidden="true"><use href="#icon-trend"/></svg>本学期校园压力来源分布</h3>' +
+      '<span class="supporting-copy" style="color:' + BRAND.sub + '">模拟统计</span>' +
       '</div>' +
       '<div class="relative mt-4" style="height:280px">' +
       '<canvas data-chart role="img" aria-label="模拟校园压力来源占比"></canvas>' +
@@ -856,14 +843,14 @@
     /* 词云墙 */
     const wordCard = h(
       '<div class="flex h-full flex-col rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
-      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🏷️ 高校高频情绪词墙</h3>' +
+      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '"><svg class="icon" aria-hidden="true"><use href="#icon-bubble"/></svg>高校高频情绪词墙</h3>' +
       '<p class="mt-1 text-xs" style="color:' + BRAND.sub + '">匿名倾诉文本关键词频次（字号越大表示出现越频繁）</p>' +
-      '<div data-words class="mt-4 flex flex-1 flex-wrap content-center items-center gap-x-3 gap-y-2.5 rounded-xl p-4" style="background:var(--md-sys-color-surface-container-low);border:1px dashed #E4E7E5"></div>' +
-      '<div class="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3 text-[11px]" style="color:' + BRAND.sub + '">' +
+      '<div data-words class="mt-4 flex flex-1 flex-wrap content-center items-center gap-x-3 gap-y-2.5 rounded-xl p-4" style="background:var(--inset);border:1px dashed #E4E7E5"></div>' +
+      '<div class="mt-4 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3 supporting-copy" style="color:' + BRAND.sub + '">' +
       '<span class="rounded-full px-2 py-0.5" style="background:#eaeefa">焦虑 · 疲惫 · 迷茫</span>' +
       '<span>稳居本学期前三位，期末与秋招双重叠加</span>' +
       '</div>' +
-      '<p class="mt-2 text-[11px] leading-relaxed" style="color:#59647b">统计口径：近 7 天匿名倾诉文本的分词频次，仅用于趋势观察，不代表任何个体诊断。</p>' +
+      '<p class="mt-2 supporting-copy" style="color:#59647b">统计口径：近 7 天匿名倾诉文本的分词频次，仅用于趋势观察，不代表任何个体诊断。</p>' +
       '</div>'
     );
 
@@ -881,21 +868,21 @@
     const suggestCard = h(
       '<div class="tools-surface rounded-2xl border border-stone-100 bg-white p-5 shadow-sm">' +
       '<div class="flex flex-wrap items-center justify-between gap-2">' +
-      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '">🧭 社区治理精准干预建议</h3>' +
-      '<span class="rounded-full px-2.5 py-1 text-[11px]" style="background:' + BRAND.tertiaryContainer + ';color:' +
+      '<h3 class="text-base font-semibold" style="color:' + BRAND.ink + '"><svg class="icon" aria-hidden="true"><use href="#icon-reframe"/></svg>社区治理精准干预建议</h3>' +
+      '<span class="rounded-full px-2.5 py-1 supporting-copy" style="background:' + BRAND.tertiaryContainer + ';color:' +
       BRAND.onTertiaryContainer + '">规则触发 · 第 15-17 周</span>' +
       '</div>' +
       '<div class="mt-3 rounded-xl p-3" style="background:' + BRAND.tertiaryContainer + '">' +
-      '<p class="text-[12.5px] leading-relaxed" style="color:#163843">' +
+      '<p class="reading-copy" style="color:#163843">' +
       '在示例情境中，第 15–17 周「学业考试」相关词频较学期均值上升 <strong>23%</strong>，' +
       '深夜 0-3 点互动占比同步升高，建议在考试周前启动定向关怀动作。' +
       '</p></div>' +
-      '<ul class="mt-3 space-y-2 text-[12.5px] leading-relaxed" style="color:#454e63">' +
+      '<ul class="mt-3 space-y-2 reading-copy" style="color:#454e63">' +
       '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">①</span><span>心理中心定向推送「考前 1 分钟减压呼吸微课」至各学院班级群，配合本平台呼吸工具使用。</span></li>' +
       '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">②</span><span>以楼栋为单位开展线下解压活动（自习室解压角、考前团体放松），优先覆盖词频上升最快的学院。</span></li>' +
       '<li class="flex gap-2"><span style="color:' + BRAND.primary + '">③</span><span>辅导员可面向班级普及健康作息知识，提供自愿参与的支持活动。</span></li>' +
       '</ul>' +
-      '<p class="mt-3 text-[11px] leading-relaxed" style="color:' + BRAND.sub + '">此处展示课程方案中的群体支持示例。</p>' +
+      '<p class="mt-3 supporting-copy" style="color:' + BRAND.sub + '">此处展示课程方案中的群体支持示例。</p>' +
       '</div>'
     );
 
@@ -920,11 +907,11 @@
       fallback.innerHTML = STRESS_DATA.map(function (d) {
         return (
           '<div class="flex items-center gap-2">' +
-          '<span class="w-16 shrink-0 text-right text-[11px]" style="color:' + BRAND.sub + '">' + esc(d.label) + '</span>' +
+          '<span class="w-16 shrink-0 text-right supporting-copy" style="color:' + BRAND.sub + '">' + esc(d.label) + '</span>' +
           '<div class="h-3 flex-1 rounded-full" style="background:#eaeefa">' +
           '<div class="h-3 rounded-full" style="width:' + d.value * 2.4 + '%;background:' + BRAND.primary + '"></div>' +
           '</div>' +
-          '<span class="w-8 text-[11px] tabular-nums" style="color:' + BRAND.ink + '">' + d.value + '%</span>' +
+          '<span class="w-8 supporting-copy tabular-nums" style="color:' + BRAND.ink + '">' + d.value + '%</span>' +
           '</div>'
         );
       }).join('');
@@ -956,8 +943,8 @@
           datasets: [{
             label: '压力来源占比',
             data: STRESS_DATA.map(function (d) { return d.value; }),
-            backgroundColor: ['#3b53a3', '#6278bf', '#798dcc', '#9baae0', '#b8c5ed'],
-            borderColor: ['#3b53a3', '#6278bf', '#798dcc', '#9baae0', '#b8c5ed'],
+            backgroundColor: ['#0063c6', '#247fd7', '#4f96dd', '#75afe9', '#96c5f4'],
+            borderColor: ['#0063c6', '#247fd7', '#4f96dd', '#75afe9', '#96c5f4'],
             borderWidth: 1,
             borderRadius: 8,
             borderSkipped: false,
@@ -988,7 +975,7 @@
               border: { display: false },
               ticks: {
                 color: '#59647b',
-                font: { size: 11 },
+                font: { size: 12, family: getComputedStyle(canvas).fontFamily },
                 callback: function (v) { return v + '%'; },
                 stepSize: 10
               }
@@ -996,7 +983,7 @@
             y: {
               grid: { display: false },
               border: { display: false },
-              ticks: { color: '#454e63', font: { size: 12 } }
+              ticks: { color: '#454e63', font: { size: 12, family: getComputedStyle(canvas).fontFamily } }
             }
           }
         }
@@ -1060,6 +1047,7 @@
       button.tabIndex = active ? 0 : -1;
     });
     hostEl.setAttribute('aria-labelledby', 'tools-tab-' + key);
+    navEl.dispatchEvent(new Event('toolViewChanged'));
     if (isElementVisible(sectionEl)) currentView?.onVisible?.();
   }
 
@@ -1071,8 +1059,9 @@
     sectionEl.innerHTML =
       '<div id="tools-root">' +
       '<header class="section-intro"><h1>自助工具</h1>' +
-      '<p>跟着节奏放松呼吸、练习转换视角，或查找校内外的支持资源。</p></header>' +
-      '<div id="tools-nav" role="tablist" aria-label="自助工具分类" class="mb-4">' +
+      '<p>练习放松呼吸、转换视角，查找校内外支持资源。</p></header>' +
+      '<div id="tools-nav" role="tablist" aria-label="自助工具分类" class="glass">' +
+      '<span class="glass-nav-indicator" aria-hidden="true"></span>' +
       viewKeys.map(function (key) {
         return '<button type="button" role="tab" id="tools-tab-' + key +
           '" aria-controls="tools-view-host" data-view="' + key + '">' + VIEWS[key].label + '</button>';

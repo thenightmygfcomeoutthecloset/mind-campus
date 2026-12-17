@@ -25,10 +25,10 @@
 
   // 大学生高频倾诉场景快捷卡片
   var SCENE_CARDS = [
-    { icon: '📚', title: '期末复习', text: '期末复习进度落后，怕挂科影响绩点' },
-    { icon: '🛏️', title: '宿舍相处', text: '宿舍作息不同步，又不好意思开口沟通' },
-    { icon: '💼', title: '升学与实习', text: '看到同学都拿到实习或保研，我很焦虑迷茫' },
-    { icon: '🌧️', title: '情绪低落', text: '莫名其妙提不起劲，觉得自己什么都做不好' }
+    { icon: 'book', hint: '担心复习不完', title: '期末复习', text: '期末复习进度落后，怕挂科影响绩点' },
+    { icon: 'people', hint: '想和室友好好沟通', title: '宿舍相处', text: '宿舍作息不同步，又不好意思开口沟通' },
+    { icon: 'case', hint: '还没想好下一步', title: '升学与实习', text: '看到同学都拿到实习或保研，我很焦虑迷茫' },
+    { icon: 'cloud', hint: '最近总提不起劲', title: '情绪低落', text: '莫名其妙提不起劲，觉得自己什么都做不好' }
   ];
 
   // 接口等待阶段文案（用于优雅的动态加载态）
@@ -215,11 +215,16 @@
    * 六、界面渲染
    * ------------------------------------------------------------ */
 
+  function icon(name) {
+    return '<svg class="icon" aria-hidden="true"><use href="#icon-' + name + '"/></svg>';
+  }
+
   function sceneButtons() {
     return SCENE_CARDS.map(function (scene) {
       return '<button type="button" class="mc-scene-btn" data-scene="' + escapeHtml(scene.text) + '">' +
-        '<span class="mc-scene-icon" aria-hidden="true">' + scene.icon + '</span>' +
-        '<span>' + scene.title + '</span><span class="mc-scene-arrow" aria-hidden="true">↗</span></button>';
+        '<span class="mc-scene-icon">' + icon(scene.icon) + '</span>' +
+        '<span class="action-copy"><strong>' + scene.title + '</strong><small>' + scene.hint + '</small></span>' +
+        icon('return') + '</button>';
     }).join('');
   }
 
@@ -263,7 +268,7 @@
       toolHtml =
         '<div class="mc-tool-card">' +
           '<div>' +
-            '<div class="mc-tool-title">🧘 ' + escapeHtml(tool.title || '推荐自助小练习') + '</div>' +
+            '<div class="mc-tool-title">' + escapeHtml(tool.title || '推荐自助小练习') + '</div>' +
             '<div class="mc-tool-desc">' + escapeHtml(tool.desc || '') + '</div>' +
           '</div>' +
           '<button type="button" class="mc-tool-btn" data-tool-type="' + escapeHtml(tool.type) + '">去练习 →</button>' +
@@ -276,7 +281,7 @@
 
     el.innerHTML =
       '<div style="margin-bottom:4px;">' +
-        '<span class="mc-badge mc-badge-emotion">😌 ' + escapeHtml(data.emotion || '情绪') + '</span> ' +
+        '<span class="mc-badge mc-badge-emotion">' + escapeHtml(data.emotion || '情绪') + '</span> ' +
         '<span class="mc-badge mc-badge-scene">' + escapeHtml(data.scene || '校园日常') + '</span>' +
       '</div>' +
       (data.isFallback || data.source === 'demo' ? '<span class="mc-source">演示应答 · 当前未取得 AI 回复</span>' : '') +
@@ -355,7 +360,8 @@
   function setSending(sending) {
     isSending = sending;
     sendBtn.disabled = sending;
-    sendBtn.textContent = sending ? '等待中…' : '发送 ↑';
+    sendBtn.setAttribute('aria-label', sending ? '等待回复' : '发送');
+    sendBtn.setAttribute('aria-busy', String(sending));
   }
 
   function send(text) {
@@ -442,7 +448,7 @@
 
   function resizeInput() {
     inputEl.style.height = 'auto';
-    inputEl.style.height = Math.min(inputEl.scrollHeight + 2, 132) + 'px';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 132) + 'px';
   }
 
   function resetConfirmation() {
@@ -521,36 +527,44 @@
     container = document.getElementById('tab-chat');
     if (!container) return;
     container.innerHTML =
-      '<div class="mc-hero">' +
-        '<div class="mc-hero-copy"><p class="mc-hero-kicker">AI 情绪陪伴</p>' +
-          '<h1 tabindex="-1">今天，你还好吗？</h1>' +
-          '<p>期末复习、宿舍相处，或是说不清的心情。你可以从眼前这件事说起。</p></div>' +
-        '<div class="mc-hero-photo"><img src="assets/campus-lakeside.webp" width="1440" height="810" alt="阳光洒过校园湖边的树荫小路" fetchpriority="high"></div>' +
-      '</div>' +
-      '<div class="mc-layout mc-home-body">' +
+      '<div class="mc-layout">' +
         '<div class="mc-chat-card">' +
-          '<div class="mc-welcome"><h2>从一个话题聊起</h2>' +
-            '<p class="mc-card-intro">选一个常见场景，或写下此刻的感受。</p>' +
-            '<div class="mc-scene-grid">' + sceneButtons() + '</div></div>' +
+          '<div class="mc-hero">' +
+            '<img src="assets/campus-lakeside.webp" width="1440" height="810" alt="阳光洒过校园湖边的树荫小路" fetchpriority="high">' +
+            '<div class="mc-hero-copy">' +
+              '<h1 tabindex="-1">今天，你还好吗？</h1>' +
+              '<p>期末的压力、宿舍的小事，或是说不清的心情，都可以聊聊。</p>' +
+            '</div>' +
+          '</div>' +
           '<header class="mc-thread-head" hidden><h1>AI 陪伴</h1></header>' +
           '<div id="mc-messages" class="mc-messages" role="log" aria-label="对话消息" hidden></div>' +
           '<form id="mc-form" class="mc-input-bar">' +
-            '<div class="mc-form-row">' +
+            '<div class="mc-form-row glass">' +
               '<textarea id="mc-input" class="mc-chat-input" rows="1" maxlength="1500" enterkeyhint="send" aria-label="写下此刻的感受" placeholder="写下此刻的感受…"></textarea>' +
-              '<button type="submit" id="mc-send" class="mc-send-btn">发送 ↑</button>' +
+              '<button type="submit" id="mc-send" class="mc-send-btn" aria-label="发送">' + icon('up') + '</button>' +
             '</div>' +
-            '<div class="mc-input-meta"><p>发送的对话可能由 DeepSeek 处理，请避免填写身份信息。</p>' +
+            '<div class="mc-input-meta"><p>' + icon('lock') +
+              '<span>对话可能由 DeepSeek 处理，请勿填写个人信息。</span></p>' +
               '<button type="button" id="mc-clear" class="mc-clear-btn" aria-pressed="false" hidden>清空对话</button>' +
             '</div>' +
           '</form>' +
           '<div id="mc-composer-end" aria-hidden="true"></div>' +
         '</div>' +
+        '<section class="mc-welcome"><h2>从一个话题聊起</h2>' +
+          '<div class="mc-scene-grid">' + sceneButtons() + '</div>' +
+        '</section>' +
         '<aside class="mc-side-card" aria-label="其他情绪支持方式">' +
-          '<h2>照顾自己的其他方式</h2>' +
-          '<button type="button" class="mc-side-action" data-tab="diary"><span class="mc-scene-icon" aria-hidden="true">✎</span>' +
-            '<span><strong>记录今天的心情</strong><small>情绪打卡与日记</small></span><span aria-hidden="true">↗</span></button>' +
-          '<button type="button" class="mc-side-action" data-tool-type="breathing"><span class="mc-scene-icon" aria-hidden="true">◌</span>' +
-            '<span><strong>做一轮呼吸练习</strong><small>跟随 4-7-8 节奏</small></span><span aria-hidden="true">↗</span></button>' +
+          '<h2>照顾自己</h2>' +
+          '<div class="mc-actions">' +
+            '<button type="button" class="mc-side-action" data-tab="diary">' +
+              '<span class="mc-scene-icon">' + icon('edit') + '</span>' +
+              '<span class="action-copy"><strong>写情绪日记</strong><small>记录心情，回看变化</small></span>' + icon('next') +
+            '</button>' +
+            '<button type="button" class="mc-side-action" data-tool-type="breathing">' +
+              '<span class="mc-scene-icon">' + icon('wind') + '</span>' +
+              '<span class="action-copy"><strong>做一轮呼吸练习</strong><small>跟随 4-7-8 节奏放松</small></span>' + icon('next') +
+            '</button>' +
+          '</div>' +
         '</aside>' +
       '</div>';
 

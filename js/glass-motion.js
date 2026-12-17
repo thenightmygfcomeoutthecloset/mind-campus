@@ -1,16 +1,16 @@
-(() => {
+document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
-  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)');
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)');
   const hasBackdrop = CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
   if (!hasBackdrop || typeof Element.prototype.animate !== 'function') return;
 
-  const navigation = Array.from(document.querySelectorAll('.site-nav')).map(bar => ({
+  const navigation = Array.from(document.querySelectorAll('.site-nav, #tools-nav')).map(bar => ({
     bar,
     indicator: bar.querySelector('.glass-nav-indicator'),
     animation: null
   }));
-  const litSurfaces = '.site-nav, .mc-hero, .mc-chat-card, .mc-side-card, .section-intro';
+  const litSurfaces = '.glass';
   const pressTargets = '.site-nav button, #tools-nav button, .help-button, .mc-scene-btn, .mc-side-action, .mc-send-btn, .mc-tool-btn, .tools-primary, #tab-diary .mc-btn';
   const pressAnimations = new WeakMap();
   let litSurface = null;
@@ -29,9 +29,8 @@
 
   function updateIndicator(item, animate) {
     const { bar, indicator } = item;
-    const active = bar.querySelector('[aria-current="page"]');
-    const target = bar.id === 'mobile-nav' ? active?.querySelector('.nav-icon') : active;
-    if (!target || motionPreference.matches || !bar.getClientRects().length) {
+    const active = bar.querySelector('[aria-current="page"], [aria-selected="true"]');
+    if (!active || motionPreference.matches || !bar.getClientRects().length) {
       item.animation?.cancel();
       bar.classList.remove('has-glass-indicator');
       return;
@@ -43,10 +42,10 @@
     const origin = { left: bounds.left + bar.clientLeft, top: bounds.top + bar.clientTop };
     // Layout offsets stay stable while a pressed button is temporarily scaled.
     const after = {
-      left: origin.left + active.offsetLeft + (target === active ? 0 : target.offsetLeft),
-      top: origin.top + active.offsetTop + (target === active ? 0 : target.offsetTop),
-      width: target.offsetWidth,
-      height: target.offsetHeight
+      left: origin.left + active.offsetLeft,
+      top: origin.top + active.offsetTop,
+      width: active.offsetWidth,
+      height: active.offsetHeight
     };
     const end = indicatorTransform(after, origin, after);
     indicator.style.width = after.width + 'px';
@@ -79,7 +78,7 @@
   function clearLight() {
     if (!litSurface) return;
     litSurface.removeAttribute('data-glass-lit');
-    ['--glass-light-x', '--glass-light-y', '--glass-lens-x', '--glass-lens-y'].forEach(name => {
+    ['--glass-light-x', '--glass-light-y'].forEach(name => {
       litSurface.style.removeProperty(name);
     });
     litSurface = null;
@@ -104,14 +103,11 @@
     surface.setAttribute('data-glass-lit', '');
     surface.style.setProperty('--glass-light-x', (x * 100).toFixed(1) + '%');
     surface.style.setProperty('--glass-light-y', (y * 100).toFixed(1) + '%');
-    if (surface.classList.contains('mc-hero')) {
-      surface.style.setProperty('--glass-lens-x', ((x - 0.5) * 52).toFixed(1) + 'px');
-      surface.style.setProperty('--glass-lens-y', ((y - 0.5) * 28).toFixed(1) + 'px');
-    }
   }
 
   function queueLight(event) {
     if (!event.isPrimary || motionPreference.matches) return;
+    if (!litSurface && !event.target.closest(litSurfaces)) return;
     pointer = event;
     if (!lightFrame) lightFrame = requestAnimationFrame(paintLight);
   }
@@ -149,6 +145,10 @@
     ], { duration: 330, easing: 'cubic-bezier(.23,.76,.26,1)' }));
   }
 
+  const toolNavigation = navigation.find(item => item.bar.id === 'tools-nav');
+  if (toolNavigation) {
+    toolNavigation.bar.addEventListener('toolViewChanged', () => updateIndicator(toolNavigation, true));
+  }
   window.addEventListener('tabChanged', switchPanel);
   window.addEventListener('resize', () => refreshNavigation(false), { passive: true });
   motionPreference.addEventListener('change', () => {
@@ -171,4 +171,4 @@
   document.addEventListener('click', press, { capture: true });
   refreshNavigation(false);
   document.fonts?.ready.then(() => refreshNavigation(false));
-})();
+});
